@@ -1,0 +1,2 @@
+# Keep published files byte-identical to SHA256SUMS on every platform.
+public/** -text

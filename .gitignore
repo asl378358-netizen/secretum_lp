@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.railway/
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/

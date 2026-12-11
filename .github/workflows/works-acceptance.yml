@@ -41,6 +41,13 @@ jobs:
         run: python qa-bundle/qa/test_works.py --browser chromium --url http://127.0.0.1:8080 --screenshots evidence/local -v
       - name: WebKit on the container
         run: python qa-bundle/qa/test_works.py --browser webkit --url http://127.0.0.1:8080 --screenshots evidence/local -v
+      - name: Exercise the mobile photo-to-request transition
+        if: success() || failure()
+        run: |
+          mkdir -p evidence/route
+          for n in {1..8}; do
+            python qa-bundle/trace-mock.py qa-bundle/qa/test_works.py --browser webkit --url http://127.0.0.1:8080 WorksQA.test_photo12_contacts_and_mock_delivery -v 2>&1 | tee "evidence/route/$n.log"
+          done
       - name: Wait for the matching public release
         run: |
           for attempt in {1..120}; do

@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      RELEASE_SHA: bd69c757540ce7f72e611dfb41c3d495dcf8fd19
+      RELEASE_SHA: e1a54c1f305dc3a5d7821301f7c5e9381b82d479
       PUBLIC_URL: https://secretum-lp1-demo.up.railway.app
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,9 @@ jobs:
       - name: Wait for the matching public release
         run: |
           for attempt in {1..120}; do
-            if curl -fsS --max-time 8 "$PUBLIC_URL/" -o "$RUNNER_TEMP/secretum.html" && cmp -s public/index.html "$RUNNER_TEMP/secretum.html" && curl -fsS --max-time 8 "$PUBLIC_URL/assets/secretum-v10/client.js" -o "$RUNNER_TEMP/secretum.js" && cmp -s public/assets/secretum-v10/client.js "$RUNNER_TEMP/secretum.js"; then exit 0; fi
+            if curl -fsS --max-time 8 "$PUBLIC_URL/" -o "$RUNNER_TEMP/secretum.html" && cmp -s public/index.html "$RUNNER_TEMP/secretum.html" &&
+               curl -fsS --max-time 8 "$PUBLIC_URL/assets/secretum-v10/client.js" -o "$RUNNER_TEMP/secretum.js" && cmp -s public/assets/secretum-v10/client.js "$RUNNER_TEMP/secretum.js" &&
+               curl -fsS --max-time 8 "$PUBLIC_URL/favicon.ico" -o "$RUNNER_TEMP/secretum.ico" && cmp -s public/favicon.ico "$RUNNER_TEMP/secretum.ico"; then exit 0; fi
             sleep 5
           done
           exit 1

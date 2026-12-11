@@ -53,7 +53,20 @@ dlg.addEventListener('close', () => {
   }
 });
 function fragment(c){const u=new URL(location.href);u.search='';u.searchParams.set('photo',c);u.hash='interiors';return u.href;}
-function selectPhoto(c){chosen=c;renderChosen();if(dlg.open)focusOnClose=$('channel');closeBox();const address=new URL(location.href);address.searchParams.set('photo',c);address.hash='request';if (address.href !== location.href) history.pushState(null, '', address);scrollToSection($('request'),{behavior:reduce()?'instant':'smooth',block:'start'});$('channel').focus({preventScroll:true});}
+function selectPhoto(c) {
+  const fromDialog = dlg.open;
+  const field = $('channel');
+  chosen = c;
+  renderChosen();
+  if (fromDialog) focusOnClose = field;
+  closeBox();
+  const address = new URL(location.href);
+  address.searchParams.set('photo', c);
+  address.hash = 'request';
+  if (address.href !== location.href) history.pushState(null, '', address);
+  scrollToSection($('request'), { behavior: fromDialog ? 'instant' : 'smooth' });
+  field.focus({ preventScroll: true });
+}
 function full(c,trigger=document.activeElement){const photo=D.photos[c],im=image(photo.file,photo.alt,true);im.className='dialogImg';openBox(trigger,ref(c),im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}
 function share(c){
  const b=button('Ссылка на фото',async()=>{const url=fragment(c);try{await navigator.clipboard.writeText(url);b.textContent='Ссылка скопирована';setTimeout(()=>{b.textContent='Ссылка на фото';},2200);}catch{const input=element('input');input.value=url;input.readOnly=true;input.setAttribute('aria-label','Ссылка на '+ref(c));b.replaceWith(input);input.select();}},'textBtn');return b;
@@ -213,6 +226,7 @@ function routePhoto() {
     break;
   }
   const photoButton = $('galleryBody').querySelector('.ref');
+  scrollToSection($('interiors'), { behavior: 'instant' });
   full(c, photoButton?.textContent === ref(c) ? photoButton : document.activeElement);
 }
 function renderChosen(){const box=$('chosen');box.hidden=!chosen;box.replaceChildren();if(chosen)add(box,element('span','reference','В заявке · '+ref(chosen)),button('Убрать',()=>{chosen='';const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(null,'',u.href);renderChosen();},'fileRemove'));}

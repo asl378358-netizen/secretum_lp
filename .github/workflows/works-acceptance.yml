@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      RELEASE_SHA: e1a54c1f305dc3a5d7821301f7c5e9381b82d479
+      RELEASE_SHA: 1a6fb789700da2c3bd0492351eb7aa93b7c2083e
       PUBLIC_URL: https://secretum-lp1-demo.up.railway.app
     steps:
       - uses: actions/checkout@v4

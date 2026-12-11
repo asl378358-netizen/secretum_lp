@@ -37,7 +37,21 @@ const dlg=$('lightbox');let opener=null, focusOnClose=null;
 function openBox(trigger,title,...content){if(!dlg.open)opener=trigger;$('modalTitle').textContent=title;$('modalContent').replaceChildren(...content);if(!dlg.open)dlg.showModal();$('modalClose').focus({preventScroll:true});}
 function closeBox(){if(dlg.open)dlg.close();}
 $('modalClose').onclick=closeBox;dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeBox();});
-dlg.addEventListener('close',()=>{if(focusOnClose){focusOnClose.focus({preventScroll:true});focusOnClose=null;}else if(opener?.isConnected)opener.focus({preventScroll:true});});
+dlg.addEventListener('close', () => {
+  if (focusOnClose) {
+    focusOnClose.focus({ preventScroll: true });
+    focusOnClose = null;
+    return;
+  }
+  if (!opener?.isConnected) return;
+  opener.focus({ preventScroll: true });
+  const bounds = opener.getBoundingClientRect();
+  const top = document.querySelector('.topnav').getBoundingClientRect().bottom + 8;
+  const bottom = document.documentElement.clientHeight - 8;
+  if (bounds.top < top || bounds.bottom > bottom) {
+    opener.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }
+});
 function fragment(c){const u=new URL(location.href);u.search='';u.searchParams.set('photo',c);u.hash='interiors';return u.href;}
 function selectPhoto(c){chosen=c;renderChosen();if(dlg.open)focusOnClose=$('channel');closeBox();const address=new URL(location.href);address.searchParams.set('photo',c);address.hash='request';if (address.href !== location.href) history.pushState(null, '', address);scrollToSection($('request'),{behavior:reduce()?'instant':'smooth',block:'start'});$('channel').focus({preventScroll:true});}
 function full(c,trigger=document.activeElement){const photo=D.photos[c],im=image(photo.file,photo.alt,true);im.className='dialogImg';openBox(trigger,ref(c),im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}

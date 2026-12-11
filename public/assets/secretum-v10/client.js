@@ -198,7 +198,8 @@ function routePhoto() {
     renderGallery();
     break;
   }
-  full(c);
+  const photoButton = $('galleryBody').querySelector('.ref');
+  full(c, photoButton?.textContent === ref(c) ? photoButton : document.activeElement);
 }
 function renderChosen(){const box=$('chosen');box.hidden=!chosen;box.replaceChildren();if(chosen)add(box,element('span','reference','В заявке · '+ref(chosen)),button('Убрать',()=>{chosen='';const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(null,'',u.href);renderChosen();},'fileRemove'));}
 const fields={phone:{name:'Имя · по желанию',phone:'Телефон'},telegram:{name:'Имя пользователя в Telegram',phone:'Телефон · по желанию'},max:{name:'Имя пользователя или ссылка в MAX',phone:'Телефон · по желанию'}};const values={phone:'',telegram:'',max:''};let prev='phone';
@@ -219,5 +220,12 @@ const legal={privacy:['Политика обработки персональн�
 document.querySelectorAll('[data-doc]').forEach(a=>{const k=a.dataset.doc;if(cfg.documents?.[k]){a.href=cfg.documents[k];a.target='_blank';a.rel='noopener';return;}a.addEventListener('click',e=>{e.preventDefault();const box=wrap('legalnote',element('p','','Действующий документ Secretum пока не подключён к этому предпросмотру. Запросите его у Secretum по телефону +7 958 111-45-85.'));openBox(a,legal[k][0],box);});});
 /* Preserve the focus of a keyboard-operated control when its gallery redraws. */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||e.detail!==0||dlg.open||!b.parentElement)return;const scope=b.closest('[id]');if(!scope?.id)return;const aria=b.getAttribute('aria-label'),label=b.textContent;setTimeout(()=>{if(b.isConnected||dlg.open||document.activeElement!==document.body)return;const fresh=Array.from($(scope.id)?.querySelectorAll('button')||[]).find(n=>n.getAttribute('aria-label')===aria&&n.textContent===label);fresh?.focus({preventScroll:true});});},true);
-renderHero();renderGallery();renderOpening();renderWalls();renderFinishes();renderSizes();renderTech();renderFactory();renderFaq();routePhoto();$('lead').querySelector('[type=submit]').disabled=false;
+renderHero();renderGallery();renderOpening();renderWalls();renderFinishes();renderSizes();renderTech();renderFactory();renderFaq();
+if (location.hash === '#interiors' && new URL(location.href).searchParams.has('photo') && document.readyState !== 'complete') {
+  // Let the browser finish focusing the initial fragment before opening its photo.
+  window.addEventListener('pageshow', () => requestAnimationFrame(routePhoto), { once: true });
+} else {
+  routePhoto();
+}
+$('lead').querySelector('[type=submit]').disabled=false;
 })();

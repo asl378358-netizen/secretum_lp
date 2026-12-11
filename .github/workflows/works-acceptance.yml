@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      RELEASE_SHA: 1a6fb789700da2c3bd0492351eb7aa93b7c2083e
+      RELEASE_SHA: 8c17b5b5eb0989adc6ca6f3bc643dfe061e3adf7
       PUBLIC_URL: https://secretum-lp1-demo.up.railway.app
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +44,7 @@ jobs:
       - name: Exercise the mobile photo-to-request transition
         if: success() || failure()
         run: |
+          set -o pipefail
           mkdir -p evidence/route
           for n in {1..8}; do
             python qa-bundle/trace-mock.py qa-bundle/qa/test_works.py --browser webkit --url http://127.0.0.1:8080 WorksQA.test_photo12_contacts_and_mock_delivery -v 2>&1 | tee "evidence/route/$n.log"

@@ -1,4 +1,12 @@
 window.SECRETUM_CATALOG = {
+  "works": [
+    {"id": "khamovniki-koridor", "title": "Коридор в Хамовниках", "width": 1200, "height": 900},
+    {"id": "peregovornaya", "title": "Переговорная и зона ожидания", "width": 864, "height": 1152},
+    {"id": "ofisnyi-holl", "title": "Холл московского офиса", "width": 1200, "height": 900},
+    {"id": "prikhozhaya", "title": "Прихожая", "width": 850, "height": 680},
+    {"id": "sanuzel", "title": "Санузел в квартире", "width": 864, "height": 1080},
+    {"id": "gostinaya", "title": "Гостиная и лестничный холл", "width": 448, "height": 252}
+  ],
   "photos": {
     "01": {
       "file": "assets/photos/p01-fbb6b86283.webp",

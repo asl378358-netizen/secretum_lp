@@ -32,25 +32,96 @@ function swipe(node,action){
 }
 function pager(i,total,move){const prev=button('←',()=>move(-1),'','Предыдущее фото'),next=button('→',()=>move(1),'','Следующее фото');return wrap('pager',prev,element('small','',String(i+1)+' из '+total),next);}
 const loop=(i,n)=>(i+n)%n;
-function photoFrame(c,cls='mainFrame',priority=false,nearOnly=false){const photo=D.photos[c],im=image(photo.file,photo.alt,priority,nearOnly);im.width=photo.width;im.height=photo.height;const see=button('',()=>full(c),'pictureOpen','Открыть '+ref(c)+' целиком');const z=element('span','','⤢');z.setAttribute('aria-hidden','true');see.append(z);return wrap(cls,im,see);}
+function photoFrame(c,cls='mainFrame',priority=false,nearOnly=false){const photo=D.photos[c],im=image(photo.file,photo.alt,priority,nearOnly);im.width=photo.width;im.height=photo.height;const see=button('',event=>full(c,event.currentTarget),'pictureOpen','Открыть '+ref(c)+' целиком');const z=element('span','','⤢');z.setAttribute('aria-hidden','true');see.append(z);return wrap(cls,im,see);}
 const dlg=$('lightbox');let opener=null, focusOnClose=null;
-function openBox(title,...content){if(!dlg.open)opener=document.activeElement;$('modalTitle').textContent=title;$('modalContent').replaceChildren(...content);if(!dlg.open)dlg.showModal();$('modalClose').focus({preventScroll:true});}
+function openBox(trigger,title,...content){if(!dlg.open)opener=trigger;$('modalTitle').textContent=title;$('modalContent').replaceChildren(...content);if(!dlg.open)dlg.showModal();$('modalClose').focus({preventScroll:true});}
 function closeBox(){if(dlg.open)dlg.close();}
 $('modalClose').onclick=closeBox;dlg.addEventListener('click',e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeBox();});
 dlg.addEventListener('close',()=>{if(focusOnClose){focusOnClose.focus({preventScroll:true});focusOnClose=null;}else if(opener?.isConnected)opener.focus({preventScroll:true});});
 function fragment(c){const u=new URL(location.href);u.search='';u.searchParams.set('photo',c);u.hash='interiors';return u.href;}
-function selectPhoto(c){chosen=c;renderChosen();if(dlg.open)focusOnClose=$('channel');closeBox();const address=new URL(location.href);address.searchParams.set('photo',c);address.hash='request';history.replaceState(null,'',address.href);scrollToSection($('request'),{behavior:reduce()?'instant':'smooth',block:'start'});$('channel').focus({preventScroll:true});}
-function full(c){const photo=D.photos[c],im=image(photo.file,photo.alt,true);im.className='dialogImg';openBox(ref(c),im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}
+function selectPhoto(c){chosen=c;renderChosen();if(dlg.open)focusOnClose=$('channel');closeBox();const address=new URL(location.href);address.searchParams.set('photo',c);address.hash='request';if (address.href !== location.href) history.pushState(null, '', address);scrollToSection($('request'),{behavior:reduce()?'instant':'smooth',block:'start'});$('channel').focus({preventScroll:true});}
+function full(c,trigger=document.activeElement){const photo=D.photos[c],im=image(photo.file,photo.alt,true);im.className='dialogImg';openBox(trigger,ref(c),im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}
 function share(c){
  const b=button('Ссылка на фото',async()=>{const url=fragment(c);try{await navigator.clipboard.writeText(url);b.textContent='Ссылка скопирована';setTimeout(()=>{b.textContent='Ссылка на фото';},2200);}catch{const input=element('input');input.value=url;input.readOnly=true;input.setAttribute('aria-label','Ссылка на '+ref(c));b.replaceWith(input);input.select();}},'textBtn');return b;
 }
-function bar(c,pg=null){return wrap('photoBar',wrap('metaActions',button(ref(c),()=>full(c),'ref','Открыть '+ref(c)),button('Хочу так же',()=>selectPhoto(c),'textBtn')),pg);}
-function detailBox(c,d){const im=image(d.file,d.label,true);im.className='dialogImg';im.style.width='min(100%, '+d.native[0]+'px)';openBox(ref(c)+' · '+d.label,im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}
-function detailView(c,d){const tile=button('',()=>detailBox(c,d),'detailFrame','Увеличить: '+d.label);tile.style.width='min(100%, '+Math.min(280,Math.floor(d.native[0]*.64))+'px)';const sign=element('span','','+');sign.setAttribute('aria-hidden','true');add(tile,image(d.file,d.label),sign);return wrap('detailCard',tile,element('p','detailLabel',d.label));}
+function bar(c,pg=null){return wrap('photoBar',wrap('metaActions',button(ref(c),event=>full(c,event.currentTarget),'ref','Открыть '+ref(c)),button('Хочу так же',()=>selectPhoto(c),'textBtn')),pg);}
+function detailBox(c,d,trigger){const im=image(d.file,d.label,true);im.className='dialogImg';im.style.width='min(100%, '+d.native[0]+'px)';openBox(trigger,ref(c)+' · '+d.label,im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}
+function detailView(c,d){const tile=button('',event=>detailBox(c,d,event.currentTarget),'detailFrame','Увеличить: '+d.label);tile.style.width='min(100%, '+Math.min(280,Math.floor(d.native[0]*.64))+'px)';const sign=element('span','','+');sign.setAttribute('aria-hidden','true');add(tile,image(d.file,d.label),sign);return wrap('detailCard',tile,element('p','detailLabel',d.label));}
 let hi=0,mode=0,gi=0,oi=0,pi=0,pv=0,wi=0,point=0,fi=0,si=0,layout=0,sz=0,sv=0,group=0,unit=0,view=0,metal=0,chosen='';
 function renderHero(){const c=D.hero[hi],step=d=>{hi=loop(hi+d,D.hero.length);renderHero();},f=photoFrame(c,'heroFrame',true);swipe(f,step);$('heroGallery').replaceChildren(f,bar(c,pager(hi,D.hero.length,step)));}
+const galleryModes = $('galleryModes');
+toggleButtons(galleryModes, ['Двери отдельно', 'Двери и панели', 'Видео с объектов'], mode, index => {
+  if (mode === index) return;
+  mode = index;
+  gi = 0;
+  renderGallery();
+});
+
+let activeWork = null;
+function stopWorkVideo() {
+  if (!activeWork) return;
+  const { player, screen, cover } = activeWork;
+  activeWork = null;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  screen.replaceChildren(cover);
+}
+window.addEventListener('pagehide', stopWorkVideo);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopWorkVideo(); });
+
+function workCard(work) {
+  const base = '/secretum-v11/works/' + work.id;
+  const screen = element('div', 'work-screen');
+  screen.style.setProperty('--work-ratio', work.width + ' / ' + work.height);
+  const label = 'Смотреть видео «' + work.title + '»';
+  const cover = button('', start, 'work-cover', label);
+  const poster = image(base + '.webp', '');
+  poster.width = work.width;
+  poster.height = work.height;
+  const icon = element('span', 'work-play');
+  icon.setAttribute('aria-hidden', 'true');
+  add(cover, poster, icon);
+  screen.append(cover);
+
+  function start() {
+    stopWorkVideo();
+    cover.setAttribute('aria-label', label);
+    icon.className = 'work-play';
+    icon.textContent = '';
+    const player = element('video');
+    player.controls = true;
+    player.playsInline = true;
+    player.preload = 'none';
+    player.poster = poster.src;
+    player.tabIndex = 0;
+    player.setAttribute('aria-label', work.title);
+    activeWork = { player, screen, cover };
+    function showRetry() {
+      if (activeWork?.player !== player) return;
+      const hadFocus = document.activeElement === player;
+      stopWorkVideo();
+      cover.setAttribute('aria-label', 'Повторить воспроизведение «' + work.title + '»');
+      icon.className = 'work-retry';
+      icon.textContent = 'Повторить';
+      if (hadFocus) cover.focus({ preventScroll: true });
+    }
+    player.addEventListener('error', showRetry, { once: true });
+    screen.replaceChildren(player);
+    player.src = base + '.mp4';
+    player.play().catch(showRetry);
+    player.focus({ preventScroll: true });
+  }
+  return add(element('figure', 'work-card'), screen, element('figcaption', '', work.title));
+}
+
 function renderGallery(){
- toggleButtons($('galleryModes'),['Двери отдельно','Двери и панели'],mode,i=>{mode=i;gi=0;renderGallery();});
+ Array.from(galleryModes.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === mode)));
+ stopWorkVideo();
+ if (mode === 2) {
+   $('galleryBody').replaceChildren(wrap('work-grid', ...D.works.map(workCard)));
+   return;
+ }
  const set=mode?D.panels:D.single,c=set[gi],step=d=>{gi=loop(gi+d,set.length);renderGallery();},f=photoFrame(c);swipe(f,step);
  const side=wrap('side',detailView(c,D.details[c][0]));
  const pair=D.pairs.findIndex(v=>v.views.some(s=>s.code===c));if(pair>=0){const actual=button('Посмотреть открытой и закрытой',()=>{pi=pair;pv=D.pairs[pair].views.findIndex(s=>s.code===c);renderOpening(true);scrollToSection($('pairModes'),{block:'start',behavior:reduce()?'instant':'smooth'});$('pairModes').querySelector('[aria-pressed=true]').focus({preventScroll:true});},'textBtn');side.append(actual);}
@@ -99,12 +170,35 @@ function renderTech(){
 }
 function renderFactory(){
  D.process.stages.forEach(s=>add($('stages'),add(element('li'),image(s.icon,''),element('span','',s.label))));
- D.process.photos.forEach(c=>{const fig=element('figure');add(fig,image(D.photos[c].file,D.photos[c].alt),wrap('photoBar',element('figcaption','',c===D.process.photos[0]?'Подготовка комплекта':'Полотна на верстаках'),button(ref(c),()=>full(c),'ref')));$('factoryPhotos').append(fig);});D.process.videos.forEach(id=>$('factoryFilms').append(movie(id)));
+ D.process.photos.forEach(c=>{const fig=element('figure');add(fig,image(D.photos[c].file,D.photos[c].alt),wrap('photoBar',element('figcaption','',c===D.process.photos[0]?'Подготовка комплекта':'Полотна на верстаках'),button(ref(c),event=>full(c,event.currentTarget),'ref')));$('factoryPhotos').append(fig);});D.process.videos.forEach(id=>$('factoryFilms').append(movie(id)));
 }
 function renderFaq(){D.faq.forEach(([q,a],i)=>{const d=element('details');const s=element('summary','',q);add(d,s,element('p','',a));$('faq').append(d);});}
-window.addEventListener('hashchange',()=>{if(new URL(location.href).searchParams.has('photo'))routePhoto();});
-function routePhoto(){const raw=new URL(location.href).searchParams.get('photo');if(!raw||!/^\d{1,2}$/.test(raw))return;const c=raw.padStart(2,'0');if(!D.photos[c])return;if(location.hash==='#request'){chosen=c;renderChosen();return;}
- let idx=D.single.indexOf(c);if(idx>=0){mode=0;gi=idx;renderGallery();}else if((idx=D.panels.indexOf(c))>=0){mode=1;gi=idx;renderGallery();}full(c);
+window.addEventListener('hashchange', () => {
+  if (location.hash !== '#interiors') stopWorkVideo();
+  routePhoto();
+});
+function routePhoto() {
+  const url = new URL(location.href);
+  const raw = url.searchParams.get('photo') || '';
+  const c = /^\d{1,2}$/.test(raw) ? raw.padStart(2, '0') : '';
+  if (!D.photos[c] || (url.hash && url.hash !== '#interiors')) {
+    if (url.hash === '#request' && D.photos[c]) {
+      chosen = c;
+      renderChosen();
+      if (dlg.open) focusOnClose = $('channel');
+    }
+    closeBox();
+    return;
+  }
+  for (const [index, collection] of [D.single, D.panels].entries()) {
+    const position = collection.indexOf(c);
+    if (position < 0) continue;
+    mode = index;
+    gi = position;
+    renderGallery();
+    break;
+  }
+  full(c);
 }
 function renderChosen(){const box=$('chosen');box.hidden=!chosen;box.replaceChildren();if(chosen)add(box,element('span','reference','В заявке · '+ref(chosen)),button('Убрать',()=>{chosen='';const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(null,'',u.href);renderChosen();},'fileRemove'));}
 const fields={phone:{name:'Имя · по желанию',phone:'Телефон'},telegram:{name:'Имя пользователя в Telegram',phone:'Телефон · по желанию'},max:{name:'Имя пользователя или ссылка в MAX',phone:'Телефон · по желанию'}};const values={phone:'',telegram:'',max:''};let prev='phone';
@@ -122,7 +216,7 @@ $('lead').addEventListener('submit',async e=>{e.preventDefault();const form=e.cu
  try{const url=new URL(cfg.endpoint,location.href);if(url.origin!==location.origin)throw Error('endpoint');const result=await fetch(url,{method:'POST',body:data,credentials:'same-origin'});const receipt=await result.json();const denied=receipt?.accepted===false||receipt?.success===false||!!receipt?.error||(Array.isArray(receipt?.errors)&&receipt.errors.length>0);const confirmed=receipt?.accepted===true||receipt?.success===true;if(!result.ok||denied||!confirmed)throw Error('delivery');status.textContent='Заявка отправлена. Ответим выбранным способом.';form.reset();picked=[];fileList();chosen='';const address=new URL(location.href);address.searchParams.delete('photo');history.replaceState(null,'',address.href);renderChosen();Object.keys(values).forEach(k=>values[k]='');prev='phone';channel();}catch{status.textContent='Отправить не получилось. Можно попробовать ещё раз или позвонить по номеру +7 958 111-45-85.';}finally{send.disabled=false;}
 });
 const legal={privacy:['Политика обработки персональных данных','В автономной копии формы контакты и файлы остаются в вашем браузере.'],consent:['Согласие на обработку персональных данных','Отметка относится к данным, которые вы указали для ответа на запрос. В автономной копии формы они остаются в браузере.'],seller:['Реквизиты продавца','В автономной копии реквизиты продавца не подключены.']};
-document.querySelectorAll('[data-doc]').forEach(a=>{const k=a.dataset.doc;if(cfg.documents?.[k]){a.href=cfg.documents[k];a.target='_blank';a.rel='noopener';return;}a.addEventListener('click',e=>{e.preventDefault();const box=wrap('legalnote',element('p','','Действующий документ Secretum пока не подключён к этому предпросмотру. Запросите его у Secretum по телефону +7 958 111-45-85.'));openBox(legal[k][0],box);});});
+document.querySelectorAll('[data-doc]').forEach(a=>{const k=a.dataset.doc;if(cfg.documents?.[k]){a.href=cfg.documents[k];a.target='_blank';a.rel='noopener';return;}a.addEventListener('click',e=>{e.preventDefault();const box=wrap('legalnote',element('p','','Действующий документ Secretum пока не подключён к этому предпросмотру. Запросите его у Secretum по телефону +7 958 111-45-85.'));openBox(a,legal[k][0],box);});});
 /* Preserve the focus of a keyboard-operated control when its gallery redraws. */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||e.detail!==0||dlg.open||!b.parentElement)return;const scope=b.closest('[id]');if(!scope?.id)return;const aria=b.getAttribute('aria-label'),label=b.textContent;setTimeout(()=>{if(b.isConnected||dlg.open||document.activeElement!==document.body)return;const fresh=Array.from($(scope.id)?.querySelectorAll('button')||[]).find(n=>n.getAttribute('aria-label')===aria&&n.textContent===label);fresh?.focus({preventScroll:true});});},true);
 renderHero();renderGallery();renderOpening();renderWalls();renderFinishes();renderSizes();renderTech();renderFactory();renderFaq();routePhoto();$('lead').querySelector('[type=submit]').disabled=false;

@@ -1,0 +1,64 @@
+name: Secretum works acceptance
+on:
+  push:
+    branches: [codex/works-qa-20261211]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RELEASE_SHA: 1f72f7673a0affdbd788e0da2771bb839be2e1dd
+      PUBLIC_URL: https://secretum-lp1-demo.up.railway.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the release tree and start its Dockerfile
+        run: |
+          git diff --exit-code "$RELEASE_SHA" HEAD -- public Dockerfile Caddyfile railway.toml SHA256SUMS verify_release.py
+          git diff --check
+          python3 verify_release.py
+          docker build --tag secretum-works-qa .
+          docker run --detach --rm --name secretum-works-qa -e PORT=8080 -p 127.0.0.1:8080:8080 secretum-works-qa
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8080/healthz
+      - name: Prepare the supplied acceptance suite
+        run: |
+          python3 -m venv "$RUNNER_TEMP/works-python"
+          "$RUNNER_TEMP/works-python/bin/python" -m pip install playwright==1.66.0
+          "$RUNNER_TEMP/works-python/bin/python" -m playwright install --with-deps chromium webkit
+          echo "$RUNNER_TEMP/works-python/bin" >> "$GITHUB_PATH"
+          if ! command -v ffprobe > /dev/null; then sudo apt-get -y install ffmpeg; fi
+          ln -s "$GITHUB_WORKSPACE/public/secretum-v11/works" qa-bundle/media
+          python3 qa-bundle/qa/verify_media.py
+      - name: Check local files, health and byte ranges
+        run: |
+          python verify_release.py --url http://127.0.0.1:8080
+          python qa-bundle/qa/verify_media.py --media-dir public/secretum-v11/works --url http://127.0.0.1:8080
+      - name: Chromium on the container
+        run: python qa-bundle/qa/test_works.py --browser chromium --url http://127.0.0.1:8080 --screenshots evidence/local -v
+      - name: WebKit on the container
+        run: python qa-bundle/qa/test_works.py --browser webkit --url http://127.0.0.1:8080 --screenshots evidence/local -v
+      - name: Wait for the matching public release
+        run: |
+          for attempt in {1..120}; do
+            if curl -fsS --max-time 8 "$PUBLIC_URL/" -o "$RUNNER_TEMP/secretum.html" && cmp -s public/index.html "$RUNNER_TEMP/secretum.html" && curl -fsS --max-time 8 "$PUBLIC_URL/assets/secretum-v10/client.js" -o "$RUNNER_TEMP/secretum.js" && cmp -s public/assets/secretum-v10/client.js "$RUNNER_TEMP/secretum.js"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Check public files, health and byte ranges
+        run: |
+          python verify_release.py --url "$PUBLIC_URL"
+          python qa-bundle/qa/verify_media.py --media-dir public/secretum-v11/works --url "$PUBLIC_URL"
+      - name: Chromium on Railway
+        run: python qa-bundle/qa/test_works.py --browser chromium --url "$PUBLIC_URL" --screenshots evidence/public -v
+      - name: WebKit on Railway
+        run: python qa-bundle/qa/test_works.py --browser webkit --url "$PUBLIC_URL" --screenshots evidence/public -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secretum-works-evidence
+          path: evidence/
+          if-no-files-found: ignore

@@ -1,0 +1,113 @@
+{
+  "publicPath": "/secretum-v11/works/",
+  "works": [
+    {
+      "id": "khamovniki-koridor",
+      "title": "Коридор в Хамовниках",
+      "width": 1200,
+      "height": 900,
+      "frames": 285,
+      "durationSeconds": 9.5,
+      "video": {
+        "file": "khamovniki-koridor.mp4",
+        "bytes": 1761604,
+        "sha256": "0bf754e3f2137022a82e29f7368ebeb23a5ff5e02c0f25c38de5a321863cd700"
+      },
+      "poster": {
+        "file": "khamovniki-koridor.webp",
+        "bytes": 77478,
+        "sha256": "c914d234bcbc1818d4b7b3da8242faaa3f7e98f2394687592d401bce949449c1"
+      }
+    },
+    {
+      "id": "peregovornaya",
+      "title": "Переговорная и зона ожидания",
+      "width": 864,
+      "height": 1152,
+      "frames": 360,
+      "durationSeconds": 12.0,
+      "video": {
+        "file": "peregovornaya.mp4",
+        "bytes": 3656360,
+        "sha256": "9aea0be6d8b61496cab238c0bfec28ec3e5167a8231362579fddec34e7b7af5d"
+      },
+      "poster": {
+        "file": "peregovornaya.webp",
+        "bytes": 165250,
+        "sha256": "777d9a609694f72a6af54446d5bdecf095eac2a768a0ec37c62b5be22f6a8e43"
+      }
+    },
+    {
+      "id": "ofisnyi-holl",
+      "title": "Холл московского офиса",
+      "width": 1200,
+      "height": 900,
+      "frames": 282,
+      "durationSeconds": 9.4,
+      "video": {
+        "file": "ofisnyi-holl.mp4",
+        "bytes": 2372972,
+        "sha256": "2c280dc1c823ccc956eea72b9747e8448beaf12e8bab9b19db15d3a211d49053"
+      },
+      "poster": {
+        "file": "ofisnyi-holl.webp",
+        "bytes": 146018,
+        "sha256": "bd49fc42676e78806a7bf3d18e52c36dce28d462d02bf705995b1f24950f1afd"
+      }
+    },
+    {
+      "id": "prikhozhaya",
+      "title": "Прихожая",
+      "width": 850,
+      "height": 680,
+      "frames": 234,
+      "durationSeconds": 7.8,
+      "video": {
+        "file": "prikhozhaya.mp4",
+        "bytes": 575774,
+        "sha256": "1cad51382aa210d449d63105d5ee9aee856fe9746fa32f9ef6fa5db5aed7a4b0"
+      },
+      "poster": {
+        "file": "prikhozhaya.webp",
+        "bytes": 19138,
+        "sha256": "f60196603cdf03c5150170d236aed1026a8c26064b75fb2503a2f323bece1189"
+      }
+    },
+    {
+      "id": "sanuzel",
+      "title": "Санузел в квартире",
+      "width": 864,
+      "height": 1080,
+      "frames": 336,
+      "durationSeconds": 11.2,
+      "video": {
+        "file": "sanuzel.mp4",
+        "bytes": 4720505,
+        "sha256": "f07d64c37b775b52bebf888d127b538fed76d001117f322e55a2417098b1a86d"
+      },
+      "poster": {
+        "file": "sanuzel.webp",
+        "bytes": 25538,
+        "sha256": "da3f41c82bf7d66ed601f24bb095d693d777fa0743e35a4771be4e7b21500817"
+      }
+    },
+    {
+      "id": "gostinaya",
+      "title": "Гостиная и лестничный холл",
+      "width": 448,
+      "height": 252,
+      "frames": 230,
+      "durationSeconds": 7.667,
+      "video": {
+        "file": "gostinaya.mp4",
+        "bytes": 307264,
+        "sha256": "f55deaedaed8f00fe2637e92d2ad0d7a53b210bb2e715fcf42dd69971148cc51"
+      },
+      "poster": {
+        "file": "gostinaya.webp",
+        "bytes": 13714,
+        "sha256": "ce3ca47853db7241df257f3a7b784b13fa20ca3ac7933c18001c5622c3f8b5ef"
+      }
+    }
+  ]
+}

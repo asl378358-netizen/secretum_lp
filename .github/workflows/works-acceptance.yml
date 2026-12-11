@@ -23,7 +23,7 @@ jobs:
           python3 verify_release.py
           docker build --tag secretum-works-qa .
           docker run --detach --rm --name secretum-works-qa -e PORT=8080 -p 127.0.0.1:8080:8080 secretum-works-qa
-          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8080/healthz
+          curl --fail --retry 8 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/healthz
       - name: Prepare the supplied acceptance suite
         run: |
           python3 -m venv "$RUNNER_TEMP/works-python"

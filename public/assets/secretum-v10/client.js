@@ -27,10 +27,22 @@ function toggleButtons(box,items,active,change){
  box.setAttribute('role','group');box.replaceChildren(...items.map((item,i)=>{const b=button(item,()=>change(i));b.setAttribute('aria-pressed',String(i===active));return b;}));
 }
 function swipe(node,action){
- let start=null;node.addEventListener('pointerdown',e=>{if(e.button===0&&(!e.target.closest('button')||e.target.closest('.pictureOpen')))start=[e.clientX,e.clientY];});
+ let start=null;
+ node.addEventListener('pointerdown', e => {
+   start = null;
+   if (!e.isPrimary || e.button !== 0) return;
+   if (e.target.closest('button:not(.pictureOpen):not(.work-cover)')) return;
+   // Leave the native seek bar and volume controls to the player.
+   if (e.target.matches('video') && e.clientY > e.target.getBoundingClientRect().bottom - 72) return;
+   start = [e.clientX, e.clientY];
+ });
  node.addEventListener('pointercancel',()=>{start=null;});node.addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.5)action(dx<0?1:-1);});node.style.touchAction='pan-y pinch-zoom';
 }
-function pager(i,total,move){const prev=button('←',()=>move(-1),'','Предыдущее фото'),next=button('→',()=>move(1),'','Следующее фото');return wrap('pager',prev,element('small','',String(i+1)+' из '+total),next);}
+function pager(i, total, move, item = 'фото') {
+  const prev = button('←', () => move(-1), '', 'Предыдущее ' + item);
+  const next = button('→', () => move(1), '', 'Следующее ' + item);
+  return wrap('pager', prev, element('small', '', (i + 1) + ' из ' + total), next);
+}
 const loop=(i,n)=>(i+n)%n;
 function photoFrame(c,cls='mainFrame',priority=false,nearOnly=false){const photo=D.photos[c],im=image(photo.file,photo.alt,priority,nearOnly);im.width=photo.width;im.height=photo.height;const see=button('',event=>full(c,event.currentTarget),'pictureOpen','Открыть '+ref(c)+' целиком');const z=element('span','','⤢');z.setAttribute('aria-hidden','true');see.append(z);return wrap(cls,im,see);}
 const dlg=$('lightbox');let opener=null, focusOnClose=null;
@@ -77,7 +89,8 @@ function detailView(c,d){const tile=button('',event=>detailBox(c,d,event.current
 let hi=0,mode=0,gi=0,oi=0,pi=0,pv=0,wi=0,point=0,fi=0,si=0,layout=0,sz=0,sv=0,group=0,unit=0,view=0,metal=0,chosen='';
 function renderHero(){const c=D.hero[hi],step=d=>{hi=loop(hi+d,D.hero.length);renderHero();},f=photoFrame(c,'heroFrame',true);swipe(f,step);$('heroGallery').replaceChildren(f,bar(c,pager(hi,D.hero.length,step)));}
 const galleryModes = $('galleryModes');
-toggleButtons(galleryModes, ['Двери отдельно', 'Двери и панели', 'Видео с объектов'], mode, index => {
+const gallerySets = [D.works, D.single, D.panels];
+toggleButtons(galleryModes, ['Видео с объектов', 'Двери', 'Двери и панели'], mode, index => {
   if (mode === index) return;
   mode = index;
   gi = 0;
@@ -97,11 +110,12 @@ function stopWorkVideo() {
 window.addEventListener('pagehide', stopWorkVideo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopWorkVideo(); });
 
-function workCard(work) {
+function workCard(work, move) {
   const base = '/secretum-v11/works/' + work.id;
   const screen = element('div', 'work-screen');
   screen.style.setProperty('--work-ratio', work.width + ' / ' + work.height);
-  const label = 'Смотреть видео «' + work.title + '»';
+  const title = [work.title, work.stage].filter(Boolean).join(' · ');
+  const label = 'Смотреть видео «' + title + '»';
   const cover = button('', start, 'work-cover', label);
   const poster = image(base + '.webp', '');
   poster.width = work.width;
@@ -122,13 +136,13 @@ function workCard(work) {
     player.preload = 'none';
     player.poster = poster.src;
     player.tabIndex = 0;
-    player.setAttribute('aria-label', work.title);
+    player.setAttribute('aria-label', title);
     activeWork = { player, screen, cover };
     function showRetry() {
       if (activeWork?.player !== player) return;
       const hadFocus = document.activeElement === player;
       stopWorkVideo();
-      cover.setAttribute('aria-label', 'Повторить воспроизведение «' + work.title + '»');
+      cover.setAttribute('aria-label', 'Повторить воспроизведение «' + title + '»');
       icon.className = 'work-retry';
       icon.textContent = 'Повторить';
       if (hadFocus) cover.focus({ preventScroll: true });
@@ -139,17 +153,40 @@ function workCard(work) {
     player.play().catch(showRetry);
     player.focus({ preventScroll: true });
   }
-  return add(element('figure', 'work-card'), screen, element('figcaption', '', work.title));
+  const stage = wrap('work-stage', screen);
+  swipe(stage, move);
+  const caption = element('div', 'work-title', work.title);
+  if (work.stage) caption.append(element('small', '', work.stage));
+  const controls = pager(gi, D.works.length, move, 'видео');
+  const card = add(element('figure', 'work-card'), stage, add(element('figcaption', 'photoBar'), caption, controls));
+  card.setAttribute('aria-label', 'Видео с объектов');
+  card.addEventListener('keydown', event => {
+    if (event.target.matches('video') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const position = Array.from(controls.querySelectorAll('button')).indexOf(event.target);
+    move(event.key === 'ArrowLeft' ? -1 : 1);
+    const target = position < 0 ? $('galleryBody').querySelector('.work-cover') :
+      $('galleryBody').querySelectorAll('.pager button')[position];
+    target?.focus({ preventScroll: true });
+  });
+  return card;
 }
 
 function renderGallery(){
  Array.from(galleryModes.children).forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === mode)));
  stopWorkVideo();
- if (mode === 2) {
-   $('galleryBody').replaceChildren(wrap('work-grid', ...D.works.map(workCard)));
+ const set = gallerySets[mode];
+ const step = delta => {
+   gi = loop(gi + delta, set.length);
+   renderGallery();
+ };
+ if (set === D.works) {
+   $('galleryBody').replaceChildren(workCard(set[gi], step));
    return;
  }
- const set=mode?D.panels:D.single,c=set[gi],step=d=>{gi=loop(gi+d,set.length);renderGallery();},f=photoFrame(c);swipe(f,step);
+ const c = set[gi], f = photoFrame(c);
+ swipe(f, step);
  const side=wrap('side',detailView(c,D.details[c][0]));
  const pair=D.pairs.findIndex(v=>v.views.some(s=>s.code===c));if(pair>=0){const actual=button('Посмотреть открытой и закрытой',()=>{pi=pair;pv=D.pairs[pair].views.findIndex(s=>s.code===c);renderOpening(true);scrollToSection($('pairModes'),{block:'start',behavior:reduce()?'instant':'smooth'});$('pairModes').querySelector('[aria-pressed=true]').focus({preventScroll:true});},'textBtn');side.append(actual);}
  $('galleryBody').replaceChildren(wrap('galleryGrid',wrap('mainSide',f,bar(c,pager(gi,set.length,step))),side));
@@ -217,10 +254,10 @@ function routePhoto() {
     closeBox();
     return;
   }
-  for (const [index, collection] of [D.single, D.panels].entries()) {
+  for (const collection of [D.single, D.panels]) {
     const position = collection.indexOf(c);
     if (position < 0) continue;
-    mode = index;
+    mode = gallerySets.indexOf(collection);
     gi = position;
     renderGallery();
     break;

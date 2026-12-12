@@ -128,19 +128,45 @@ color: var(--fg);
 }
 #construction .sv11-motion .sv11-play { top:auto; bottom:12px; left:12px; transform:none; }
 
-.work-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 24px;
+#galleryModes {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
-.work-card { min-width: 0; margin: 0; }
+.work-card {
+  --stage-height: clamp(320px, 60vh, 640px);
+  width: min(100%, 840px);
+  margin: 0 auto;
+}
+@supports (height: 1svh) {
+  .work-card { --stage-height: clamp(340px, min(60vh, 100svh - 376px), 640px); }
+}
+.work-stage {
+  display: grid;
+  place-items: center;
+  height: var(--stage-height);
+}
 .work-card figcaption {
-  margin-top: 10px;
-  font: 550 17px/1.35 Onest, var(--font-body);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 12px;
+  max-width: 700px;
+  margin-inline: auto;
+}
+.work-title {
+  font: 550 17px/1.25 Onest, var(--font-body);
+}
+.work-title small {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
 }
 .work-screen {
   position: relative;
-  aspect-ratio: 4 / 3;
+  width: min(100%, calc(var(--stage-height) * var(--work-ratio)));
+  aspect-ratio: var(--work-ratio);
   background: var(--surface-warm);
   border-radius: 8px;
 }
@@ -187,10 +213,25 @@ color: var(--fg);
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
-@media (max-width: 1099px) {
-  .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
-}
 @media (max-width: 650px) {
-  .work-grid { grid-template-columns: minmax(0, 1fr); }
-  .work-screen { aspect-ratio: var(--work-ratio); }
+  #galleryModes { gap: 4px; }
+  #galleryModes button {
+    flex: 1 0 auto;
+    font-size: clamp(12px, 3.8vw, 15px);
+    padding-inline: 3px;
+  }
+  .work-card { --stage-height: clamp(250px, 61vh, 560px); }
+  @supports (height: 1svh) {
+    .work-card { --stage-height: clamp(250px, 100svh - 318px, 560px); }
+  }
+  .work-stage {
+    display: flex;
+    justify-content: center;
+    height: auto;
+  }
+  .work-card figcaption { min-height: 48px; }
+  .work-title { font-size: clamp(14px, 4.1vw, 16px); }
+  .work-title small { font-size: clamp(12px, 3.55vw, 14px); }
+  .work-card .pager { gap: 2px; }
+  .work-card .pager small { min-width: 42px; }
 }

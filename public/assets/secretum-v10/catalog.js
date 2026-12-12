@@ -1,5 +1,7 @@
 window.SECRETUM_CATALOG = {
   "works": [
+    {"id": "moscow-installation", "title": "Квартира в Москве", "stage": "Сразу после монтажа", "width": 720, "height": 1280},
+    {"id": "moscow-finish", "title": "Квартира в Москве", "stage": "Визуализация отделки", "width": 720, "height": 1280},
     {"id": "khamovniki-koridor", "title": "Коридор в Хамовниках", "width": 1200, "height": 900},
     {"id": "peregovornaya", "title": "Переговорная и зона ожидания", "width": 864, "height": 1152},
     {"id": "ofisnyi-holl", "title": "Холл московского офиса", "width": 1200, "height": 900},

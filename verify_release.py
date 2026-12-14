@@ -46,6 +46,7 @@ def verify(refresh):
         check(len(seen)==77, f'duplicate {key}')
     files = ['rooms/rear.webp','secretum.svg','ui.js','scene.js','ui.css']
     files += [f'rooms/{k}{ext}.webp' for k in range(4) for ext in ('','mask')]
+    files += [f'rooms/thumb/{key}.webp' for key in ('0','1','2','3','3mask')]
     files += [f'wall/{prefix}{k}.webp' for k in range(7,12) for prefix in ('','thumb/')]
     for rel in files:
         check((STUDIO/rel).is_file(), rel)

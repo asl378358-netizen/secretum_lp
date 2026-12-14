@@ -309,3 +309,131 @@
  #studio:not(.sexpand) #stitle #sname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;min-height:0}
  #studio:not(.sexpand) #stitle #scode{display:none}
 }
+/* The first preset is unique even when another room is selected. */
+#stabs [data-tab="room"]{display:flex;align-items:center;gap:5px}
+#stabs .sfire{height:17px;width:17px}
+#sroomtab{padding-block:19px;container-type:inline-size}
+.srooms{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.srooms button[data-room]{
+ height:clamp(84px,11.8dvh,129px);min-height:0;position:relative;isolation:isolate;
+ padding:0 12px 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+ gap:0;border:0;border-radius:8px;overflow:hidden;text-align:left;background:#443a31;color:white;
+ box-shadow:inset 0 0 0 1px #1111;font-weight:500;letter-spacing:-.02em;line-height:1.16;
+}
+.srooms button>img,.srooms button>canvas,.srooms button[data-room]::before{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;
+}
+.srooms button[data-room]::before{
+ content:"";z-index:-1;background:linear-gradient(180deg,#00000008 15%,#100d0b12 34%,#100e0c30 48%,#100e0cd9 100%);
+}
+.srooms button[data-room] .sroomname{font-size:clamp(14px,3.8cqi,17px);text-shadow:0 1px 5px #0005}
+.srooms button .sroomtick{display:none;align-items:center;justify-content:center;position:absolute;top:8px;right:8px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0002;color:#151515}
+.srooms .sroomtick svg{width:15px;height:15px;stroke-width:2.6}
+.srooms .shotflag{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:3px;padding:3px 8px 3px 5px;line-height:16px;background:#fff2da;border:1px solid #ffe6bf;border-radius:20px;box-shadow:0 1px 6px #541c0b27;letter-spacing:-.015em;font-size:12px;font-weight:600;color:#602b0e}
+.srooms .shotflag svg{width:15px;height:16px}
+.srooms button[data-room="3"]{box-shadow:0 0 0 1px #dca35e,0 2px 14px #c7843560}
+.srooms button[data-room][aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #181613}
+.srooms button[data-room="3"][aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #c58338,0 3px 19px #e6a95960}
+.srooms button[aria-pressed=true] .sroomtick{display:flex}
+#studio .srooms button[data-room]:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .srooms button>img,.srooms button>canvas{transition:transform .28s}
+ .srooms button:hover>img,.srooms button:hover>canvas{transform:scale(1.055)}
+}
+#stogether{
+ margin-top:17px;display:flex;width:100%;align-items:center;gap:11px;background:#f6f5f2;
+ border-radius:8px;padding:11px 12px;font-size:14px;letter-spacing:-.018em;text-align:left;line-height:1.26;
+}
+#stogether:hover{background:#f0ede7}
+#stogether img{width:39px;height:43px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1px #0001}
+#stogether span{flex:1;font-weight:500}
+#stogether small{font-size:12px;display:block;margin-top:3px;color:#68635d;font-weight:400}
+#stogether b{font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+#studio [hidden]{display:none!important}
+@container(max-width:365px){
+ #stogether{font-size:13px;padding:9px;gap:8px}
+ #stogether img{width:32px;height:37px}
+}
+@container(max-width:326px){
+ .srooms button[data-room]{padding:0 7px 8px}
+ .srooms button[data-room] .sroomname{font-size:13px}
+ .srooms button .sroomtick{top:6px;right:5px}
+ .srooms .shotflag{top:6px;left:5px}
+ #stogether img{display:none}
+}
+@media(max-height:810px){
+ #sroomtab{padding-block:15px}
+ .srooms button[data-room]{height:clamp(68px,11.75dvh,95px)}
+ #stogether{margin-top:14px}
+}
+@media(max-width:820px) and (orientation:portrait),(max-width:600px) and (min-height:521px){
+ #sroomtab{padding-block:12px}
+ .srooms{gap:10px}
+ .srooms button[data-room]{height:clamp(61px,8.35dvh,104px);padding:0 10px 7px}
+ .srooms button[data-room] .sroomname{font-size:14px}
+ .srooms button .sroomtick{top:6px;right:6px;width:19px;height:19px}
+ .srooms .shotflag{top:6px;left:6px;padding:1px 6px 1px 4px}
+ #stogether{margin-top:11px;padding:8px;gap:8px;font-size:13px}
+ #stogether img{width:32px;height:36px}
+ #stogether small{margin-top:2px}
+}
+@media (max-height:520px) and (orientation:landscape){
+ .srooms button[data-room]{height:61px;padding-bottom:7px}
+ .srooms{gap:10px}
+ #sroomtab{padding:10px max(10px,var(--g))}
+ .srooms .shotflag{top:5px;left:5px;padding-block:1px}
+ .srooms button .sroomtick{top:5px;right:5px;width:19px;height:19px}
+ #stogether{margin-top:11px}
+}
+/* Fit both rows to the space left by the name, controls and safe area,
+   not a nominal device height. The finish remains accessible in one tap. */
+@media(min-height:471px),(orientation:landscape){
+ #sroomtab{container:interiors / size}
+}
+@media (max-width:820px) and (orientation:portrait) and (max-height:925px),
+       (max-width:600px) and (min-height:521px) and (max-height:925px){
+ #spanel:has(#sroomtab:not([hidden])) #ssum{display:none}
+ #sroomtab{padding-block:10px}
+}
+@container interiors (max-height:315px) {
+ .srooms{row-gap:10px}
+ .srooms button[data-room]{height:clamp(54px,calc(50cqh - 41px),110px)}
+ #stogether{margin-top:11px;padding:8px 10px;gap:8px}
+ #stogether img{width:32px;height:36px}
+}
+@container interiors (max-height:201px) {
+ .srooms button[data-room]{height:clamp(54px,calc(50cqh - 32px),75px);padding:0 9px 7px}
+ .srooms .shotflag{top:5px;left:5px;padding:1px 6px 1px 4px}
+ .srooms button .sroomtick{top:5px;right:5px;width:19px;height:19px}
+ #stogether{padding:7px 9px;min-height:41px;margin-top:10px;font-size:13px}
+ #stogether small{display:none}
+ #stogether img{width:26px;height:27px}
+}
+@container interiors (max-height:171px){
+ .srooms{row-gap:9px}
+ .srooms button[data-room]{height:clamp(48px,calc(50cqh - 27px),60px);padding:0 7px 6px}
+ .srooms button[data-room] .sroomname{font-size:13px}
+ #stogether{min-height:34px;padding:5px 8px;gap:5px;margin-top:7px}
+ #stogether img{display:none}
+}
+/* Keep both rows and the finish shortcut above the fixed action on small phones. */
+@media (orientation:portrait) and (min-height:471px) and (max-height:558px){
+ #studio:not(.sexpand){--scene:min(34%,calc(100% - 326px))}
+ #studio:not(.sexpand) #scam button svg{display:none}
+}
+@media (orientation:portrait) and (min-height:471px) and (max-height:558px),
+       (orientation:landscape) and (max-height:350px){
+ #studio:not(.sexpand){--slot:34px;--padrow:4px}
+ #studio:not(.sexpand) #sdock{margin-top:3px}
+ #studio:not(.sexpand) #stitle{padding-top:3px}
+ #stabs{margin-top:0}
+ #stabs button{height:32px}
+ #sroomtab{padding-block:6px}
+ .srooms{row-gap:8px}
+ .srooms button[data-room]{height:44px;padding-bottom:4px}
+ .srooms .shotflag{top:3px;padding-block:0}
+ #stogether{min-height:30px;margin-top:6px;padding-block:4px}
+}
+@media(max-height:470px) and (orientation:portrait){
+ #sroomtab{container-type:normal}
+}

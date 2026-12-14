@@ -3,6 +3,91 @@ const C=Math.cos,S=Math.sin, clamp=(a,b,c)=>Math.min(c,Math.max(b,a)), mix=(a,b,
 const rgb=(s,m=1,a=1)=>[parseInt(s.slice(0,2),16)/255*m,parseInt(s.slice(2,4),16)/255*m,parseInt(s.slice(4,6),16)/255*m,a];
 const shade=(a,r)=>[a[0]*r,a[1]*r,a[2]*r,a[3]],white=rgb('ffffff'),black=rgb('000000');
 const uv=[0,1,1,1,1,0,0,0];
+// The door occupies the centre bay. Wall joints continue the actual two jambs,
+// including the narrower opening on the reverse side. Both renderers sample
+// the same lit materials, generated only on a finish or reveal change.
+const integrated=s=>s.room===3;
+const jointOffset=s=>s.w/2000+.0045-(s.dir<0?.010:0);
+function panelWall(s,m,previous){
+  const half=jointOffset(s);
+  if(previous?.half===half&&previous.original===m)return previous;
+  const {room,mask,tex}=m;
+  const W=room.width,H=room.height,k=W/10,ox=W/2,oy=H*.832;
+  function surface(w,h,read=false){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d',{alpha:false,willReadFrequently:read});
+    g.imageSmoothingQuality='high';return g;
+  }
+  // Sample the neutral architectural render once. The matte keeps the floor,
+  // lantern, upholstery and even individual leaves in their original finish.
+  const scene=surface(W,H,true);
+  scene.drawImage(room,0,0);
+  const x0=Math.floor(ox-3.36*k),x1=W-x0,y0=Math.floor(oy-3.4*k),y1=Math.ceil(oy);
+  const nx=x1-x0,ny=y1-y0;
+  const plate=scene.getImageData(x0,y0,nx,ny),base=plate.data;
+  const work=surface(nx,ny,true);
+  work.drawImage(mask,-x0,-y0);
+  const coverage=work.getImageData(0,0,nx,ny).data;
+  const c0=ox-x0,floor=oy-y0,pitch=2*half;
+  const n=Math.ceil(3.36/pitch);
+  // All boards come from this EGGER scan, at the same grain scale as the
+  // leaf. Offset the cuts within the scan to avoid a wallpaper repeat.
+  for(let i=-n;i<=n;i++){
+    const cx=c0+i*pitch*k;
+    work.save();
+    const l=Math.round(cx-half*k),r=Math.round(cx+half*k);
+    work.beginPath();work.rect(l,0,r-l,ny);work.clip();
+    work.translate(cx,floor-1.704*k);
+    const v=i===0?0:Math.sin(i*1.83)*Math.max(0,.499-half);
+    const sy=[1,-1,1,-1,-1,1,1,-1][(i%8+8)%8];
+    const sx=[1,1,-1,-1,1,-1,1,-1][(i%8+8)%8];
+    work.scale(sx,sy);
+    if(half>.496){
+      // A 1000 mm door uses the full scan. Extend the nearest pixel over
+      // the few millimetres of clearance without stretching the grain.
+      const d=(half-.5)*k+1;
+      work.drawImage(tex,0,0,1,tex.height,-.5*k-d,-1.696*k,d+1,3.392*k);
+      work.drawImage(tex,tex.width-1,0,1,tex.height,.5*k-1,-1.696*k,d+1,3.392*k);
+    }
+    const span=k;
+    work.drawImage(tex,-.5*span+v*k,-1.696*k,span,3.392*k);
+    work.restore();
+  }
+  // Fine, recessed shadow lines with a light-catching edge.
+  for(let i=-n;i<n;i++){
+    const seam=c0+(i+.5)*pitch*k;
+    work.fillStyle='rgba(29,16,8,.35)';work.fillRect(seam-.004*k,0,.008*k,ny);
+    work.fillStyle='rgba(15,9,6,.71)';work.fillRect(seam-.0018*k,0,.0036*k,ny);
+    work.fillStyle='rgba(255,235,204,.26)';work.fillRect(seam+.0021*k,0,.0026*k,ny);
+  }
+  const cover=work.getImageData(0,0,nx,ny).data;
+  // Do not sample a side joint in the central area of the door. The neutral
+  // illumination is defined independently from room mood / selected metal.
+  const lighting=scene.getImageData(Math.round(ox-k*.5),Math.round(oy-3.4*k),Math.round(k),Math.round(3.392*k));
+  const map=lighting.data;
+  for(let i=0;i<map.length;i+=4){
+    map[i]=Math.max(0,1.215*map[i]-24);
+    map[i+1]=Math.max(0,1.218*map[i+1]-24);
+    map[i+2]=Math.max(0,1.25*map[i+2]-24);
+  }
+  for(let i=0;i<base.length;i+=4){
+    const alpha=coverage[i]/255;
+    if(alpha===0)continue;
+    const R=base[i],G=base[i+1],B=base[i+2];
+    base[i]=R+alpha*(cover[i]*Math.min(255,1.215*R-24)/209-R);
+    base[i+1]=G+alpha*(cover[i+1]*Math.min(255,1.218*G-24)/209-G);
+    base[i+2]=B+alpha*(cover[i+2]*Math.min(255,1.25*B-24)/209-B);
+  }
+  scene.putImageData(plate,x0,y0);
+  work.canvas.width=lighting.width;work.canvas.height=lighting.height;
+  work.putImageData(lighting,0,0);
+  const face=surface(tex.width,tex.height);
+  face.drawImage(tex,0,0);face.globalCompositeOperation='multiply';
+  face.drawImage(work.canvas,0,0,tex.width,tex.height);
+  work.canvas.width=0;
+  return {...m,original:m,half,room:scene.canvas,tex:face.canvas,wall:null};
+}
+
 const VS=`attribute vec3 p;attribute vec4 tint;attribute vec2 uv;attribute float mode;
 uniform vec3 eye;uniform vec4 proj;uniform vec2 elev;
 varying vec4 col;varying vec2 v;varying float flag;
@@ -24,6 +109,7 @@ void main(){
  if(flag<0.5){gl_FragColor=col;return;}
  if(flag<1.5){
   vec3 env=texture2D(room,v).rgb;
+  if(wallID<-.5){gl_FragColor=vec4(env*col.rgb,col.a);return;}
   float m=texture2D(mask,v).r;
   vec3 c=paint;
   vec2 p=(v-vec2(.5,.832))*vec2(10.,5.);
@@ -41,6 +127,10 @@ void main(){
  }else if(flag<2.5){
   vec3 c=texture2D(wood,v).rgb;
   float k=texture2D(wood,v+vec2(.0012,.00014)).g-texture2D(wood,v-vec2(.0012,.00014)).g;
+  if(wallID<-.5){
+   float glint=light*(.014+.012*tilt);
+   gl_FragColor=vec4((c+glint+light*k*relief)*col.rgb,col.a);return;
+  }
   float soft=clamp(.035+light*.055+tilt*.014,0.,.14)*(.2+.8*pow(1.-v.x,2.));
   float h=(1.-v.y)*3.2;
   float endShadow=1.-.19*exp(-h*17.);
@@ -114,7 +204,7 @@ function webgl(canvas){
    if(v2 && t.k==='wood'){g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)}
   }
   g.uniform3fv(loc('paint'),rgb((mat.colors[state.wall]||'#ffffff').slice(1)).slice(0,3));
-  g.uniform1f(loc('wallID'),state.wall);
+  g.uniform1f(loc('wallID'),integrated(state)?-1:state.wall);
   g.uniform1f(loc('relief'),(/ST(37|40|28|32|36)$/.test(mat.material.st)?.18:.085)*(mat.tex.height>2000?1:.7));
  }
  function draw(verts,n,cam,yaw){
@@ -145,6 +235,9 @@ function fallback(canvas){
  function set(mat,state){
   a=mat;
   cpuWood=pixels(a.tex,cpuWood);cpuRear=pixels(a.rear,cpuRear);cpuMatte=pixels(a.matte,cpuMatte);
+  if(integrated(state)){
+   cpuRoom=pixels(a.room,cpuRoom);wallKey=null;room=null;return;
+  }
   const key=state.room+'-'+state.wall;if(room&&wallKey===key)return;
   wallKey=key;room=document.createElement('canvas');room.width=a.room.width;room.height=a.room.height;
   const c=room.getContext('2d',{willReadFrequently:true});c.drawImage(a.mask,0,0);
@@ -237,12 +330,13 @@ export default function makeScene(canvas,api,free,toggle,zoom){
  // when the camera travels past the jamb into the adjacent room.
  let matte,matteKey;
  function defocus(m,s){
-   const key=s.room+'-'+s.wall;
+   const key=integrated(s)?m.room:s.room+'-'+s.wall;
    if(matte&&matteKey===key)return matte;
    const tmp=document.createElement('canvas'),out=document.createElement('canvas');
    const w=148,h=74;tmp.width=w;tmp.height=h;
    const ctx=tmp.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';
    ctx.drawImage(m.room,0,0,w,h);const room=ctx.getImageData(0,0,w,h);
+   if(!integrated(s)){
    ctx.drawImage(m.mask,0,0,w,h);const mask=ctx.getImageData(0,0,w,h).data;
    if(m.wall)ctx.drawImage(m.wall,0,0,w,h);
    else{ctx.fillStyle=m.colors[s.wall];ctx.fillRect(0,0,w,h)}
@@ -250,13 +344,14 @@ export default function makeScene(canvas,api,free,toggle,zoom){
    for(let i=0;i<room.data.length;i+=4){
     for(let j=0;j<3;j++)room.data[i+j]*=1+mask[i]/255*(paint[i+j]/[208,198,183][j]-1);
    }
-   ctx.putImageData(room,0,0);ctx.filter='blur(1.7px)';ctx.drawImage(tmp,0,0);
+   ctx.putImageData(room,0,0);}
+   ctx.filter='blur(1.7px)';ctx.drawImage(tmp,0,0);
    out.width=688;out.height=344;out.getContext('2d').drawImage(tmp,0,0,688,344);
    matte=out;matteKey=key;return matte;
  }
  const renderer=webgl(canvas),cpu=renderer.name==='Canvas 2D';
  api.renderer=renderer.name;
- let state,mat,mode='front',angle=0,turn=0,close=0,corner=0,doorMove,camMove,raf,paused=false,drag;
+ let state,mat,source,lining,mode='front',angle=0,turn=0,close=0,corner=0,doorMove,camMove,raf,paused=false,drag;
  const verts=new Float32Array(60*2200);
  let n=0;
  const put=(p,k,t,j,f)=>{verts[n++]=p[0];verts[n++]=p[1];verts[n++]=p[2];verts[n++]=k[0];verts[n++]=k[1];verts[n++]=k[2];verts[n++]=k[3];verts[n++]=t[j];verts[n++]=t[j+1];verts[n++]=f};
@@ -299,7 +394,7 @@ export default function makeScene(canvas,api,free,toggle,zoom){
     const u=.5+x0/10,v=.5+x1/10,t=.5+(1.66-y1)/5,b=.5+(1.66-y0)/5;
     panel(x0,x1,y0,y1,0,white,1,[u,b,v,b,v,t,u,t]);
   }
-  const tint=[1,.77,.82,.92][id], aperture=rgb('34312c',tint);
+  const tint=[1,.77,.82,.996][id], aperture=rgb('34312c',tint);
   const back=rgb('fffcf8',.90*tint);
   panel(-3.2,3.2,-.34,3.66,-3.65,back,3);
   panel(-3.2,3.2,3.66,6,-3.65,back,3,[0,0,1,0,1,0,0,0]);
@@ -313,7 +408,14 @@ export default function makeScene(canvas,api,free,toggle,zoom){
   const stop=D-.0122,stopZ=depth(stop),sealZ=depth(seat+.00035);
   const floorTone=rgb('ffffff',.87*tint);
   quad([-5,0,-2.30],[5,0,-2.30],[5,0,-.14],[-5,0,-.14],floorTone,3,[.47,.943,1.11,.943,1.11,.997,.47,.997],floorTone,shade(floorTone,.77),shade(floorTone,.77));
-  quad([-12,0,-.141],[12,0,-.141],[12,0,3.8],[-12,0,3.8],white,6,[-12,-.141,12,-.141,12,3.8,-12,3.8]);
+  if(integrated(state)){
+   // Carry the plate below the sill on a single projection. Otherwise a
+   // foreground pedestal would bend where the original two planes meet.
+   env(-11,11,-4,0);
+   quad([-12,0,-.141],[12,0,-.141],[12,0,0],[-12,0,0],white,6,[-12,-.141,12,-.141,12,0,-12,0]);
+  }else{
+   quad([-12,0,-.141],[12,0,-.141],[12,0,3.8],[-12,0,3.8],white,6,[-12,-.141,12,-.141,12,3.8,-12,3.8]);
+  }
   const l=a+front,r=b-front,cap=J-front;
   env(-11,l,0,6);env(r,11,0,6);env(l,r,cap,6);
   const alu=[rgb('dcdfdf'),rgb('3b3c3f'),rgb('e0c394')][state.edge];
@@ -380,8 +482,8 @@ export default function makeScene(canvas,api,free,toggle,zoom){
     const inset=backside?rear:front,end=W-inset,top=T-inset;
     const q=(x,y,d=0)=>p(x,y,z+d*dir);
     const face=(x0,x1,y0,y1,d,color,mode=0,uvs=uv)=>quad(q(x0,y0,d),q(x1,y0,d),q(x1,y1,d),q(x0,y1,d),color,mode,uvs);
-    const m=rgb(['fffdf9','fff1dd','f5f8ff','ffefd9'][id],(backside?.83:1)*[1,.89,.92,.966][id]*(1+.07*s-.148*s*s));
-    const u=.5-W/2+inset+lip,v=1-u,t=1-(H-inset-lip)/3.2;
+    const m=integrated(state)?rgb('ffffff',(255/209)*(backside?.83:1)*(1+.045*s-.19*s*s)):rgb(['fffdf9','fff1dd','f5f8ff','ffefd9'][id],(backside?.83:1)*[1,.89,.92,.966][id]*(1+.07*s-.148*s*s));
+    const u=.5-W/2+inset+lip,v=1-u,t=1-(H-inset-lip)/(integrated(state)?3.392:3.2);
     face(inset+lip,end-lip,B,top-lip,0,m,2,[u,1,v,1,v,t,u,t]);
     const trim=shade(alu,(backside?.78:.93)*tint);
     face(inset+.0005,inset+lip,B,top-.0005,0,trim,4);
@@ -514,13 +616,20 @@ export default function makeScene(canvas,api,free,toggle,zoom){
    else if(mode!==key||Math.abs(newTurn-turn)+Math.abs(newClose-close)+Math.abs(newCorner-corner)>.0001)camMove={t:performance.now(),ms:duration(Math.abs(newClose-close)+Math.abs(newCorner-corner)>.1?635:430),lo:corner,hi:newCorner,a:close,b:newClose,c:turn,d:newTurn};
    mode=key;run();
  }
+ function bind(s){
+  if(integrated(s))mat=lining=panelWall(s,source,lining);
+  else{lining=null;mat=source}
+  mat.matte=defocus(mat,s);renderer.set(mat,s);
+ }
  function set(s,m,key,instant){
-  mat=m;paused=false;state={...s};m.matte=defocus(m,s);renderer.set(m,s);
+  source=m;paused=false;state={...s};bind(state);
   if(instant){angle=target(state);doorMove=null}
   if(mode===key&&!instant)run();else camera(key,instant);
  }
  function update(s){
-  const before=target(state);state={...s};if(before!==target(state))animateDoor();run();
+  const before=target(state),refit=integrated(s)&&jointOffset(s)!==jointOffset(state);
+  state={...s};if(refit)bind(state);
+  if(before!==target(state))animateDoor();run();
  }
  canvas.onpointerdown=e=>{
   if(e.button!==0||drag)return;
@@ -548,3 +657,5 @@ export default function makeScene(canvas,api,free,toggle,zoom){
  return {set,update,camera,detail:()=>mat?.tex.height>2000,mode:()=>mode,pause(){paused=true;cancelAnimationFrame(raf);raf=0;drag=null},resume(s,key){paused=false;state={...s};angle=target(state);doorMove=null;camera(key,true)}};
 }
 
+
+makeScene.lining=panelWall;

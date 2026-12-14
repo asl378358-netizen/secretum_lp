@@ -18,6 +18,7 @@ with sync_playwright() as pw:
             continue
         p.locator('#try-egger').click()
         p.wait_for_selector('#studio[data-ready=true]')
+        p.locator('[data-tab=wood]').click()
         p.fill('#ssearch','H1181')
         p.locator('[data-code="H1181"]').click()
         p.wait_for_function('studio.shown==="H1181"')

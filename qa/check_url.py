@@ -25,7 +25,10 @@ assert get('healthz')[1].strip()==b'ok'
 for path,kind in [('', 'text/html'), ('model.html','text/html'), ('studio/ui.css','text/css'),
                   ('studio/ui.js','javascript'), ('studio/scene.js','javascript'),
                   ('studio/wood/catalog.json','application/json'),('studio/wood/H1180.webp','image/webp'),
-                  ('studio/wood/detail/H1181.webp','image/webp'), ('studio/rooms/0mask.webp','image/webp')]:
+                  ('studio/wood/detail/H1181.webp','image/webp'), ('studio/rooms/0mask.webp','image/webp'),
+                  ('studio/wood/H1386.webp','image/webp'), ('studio/rooms/3.webp','image/webp'),
+                  ('studio/rooms/3mask.webp','image/webp'),
+                  *[(f'studio/rooms/thumb/{key}.webp','image/webp') for key in ('0','1','2','3','3mask')]]:
     h,body=get(path)
     assert kind in h.get_content_type(),(path,h)
     assert body==(site/(path or 'index.html')).read_bytes(),path

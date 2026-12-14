@@ -17,6 +17,23 @@ async def main():
   await p.emulate_media(reduced_motion='reduce')
   await openpro(p,BASE+'#egger')
   await ready(p)
+  await p.evaluate('document.fonts.ready')
+  await p.wait_for_function('document.querySelectorAll(".srooms canvas[data-preview]").length === 4')
+  interiors=[]
+  for w,h in [(320,480),(320,568),(360,640),(360,800),(390,844),(568,320),(640,360),(844,390),(1440,900)]:
+   await p.set_viewport_size(dict(width=w,height=h))
+   hidden=await p.evaluate("""()=>{
+    const pane = document.querySelector('#sroomtab'), r = pane.getBoundingClientRect();
+    return [...pane.querySelectorAll('.srooms button,#stogether')].filter(el=>{
+     const b = el.getBoundingClientRect();
+     return !b.width || !b.height || b.left<r.left || b.top<r.top || b.right>r.right || b.bottom>r.bottom ||
+            !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }).map(el=>el.getAttribute('aria-label'));
+   }""")
+   if hidden:interiors.append((w,h,hidden))
+  assert not interiors,interiors
+  await p.set_viewport_size(dict(width=1440,height=900))
+  await click(p,WOOD)
   await p.fill('#ssearch','H1180')
   await click(p,code('H1180'))
   await p.fill('#ssearch','')

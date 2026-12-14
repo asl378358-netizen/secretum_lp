@@ -113,7 +113,7 @@ async def startup(browser,width,run,mbps=50,rtt=40):
         timing=await page.evaluate("""()=>({starts:window.__events,ready_ms:+(window.__readyTime-window.__clicked).toFixed(1),renderer:[...document.querySelectorAll('#studio canvas')].map(e=>[e.width,e.height]),pixelRatio:devicePixelRatio,ua:navigator.userAgent})""")
         await page.wait_for_timeout(800)
         test=[r for rid,r in list(reqs.items()) if rid not in preids and '/studio/' in r['path']]
-        bg=[r['path'] for r in test if ('/detail/' in r['path'] or re.search('/wood/H(?!1180)',r['path']) or re.search('/rooms/[123]',r['path']))]
+        bg=[r['path'] for r in test if ('/detail/' in r['path'] or re.search('/wood/H(?!1386)',r['path']) or re.search('/rooms/[012]',r['path']))]
         timings=await page.evaluate("""()=>performance.getEntriesByType('resource').filter(x=>x.name.includes('/studio/')&&x.startTime>=window.__clicked).map(x=>[new URL(x.name).pathname,x.responseEnd<=window.__readyTime])""")
         paths={x[0] for x in timings if x[1]}
         timing.update(cdp_complete_before_ready_B=sum(r['bytes'] for r in test if r['path'] in paths),completed_files=len(paths),width=width,run=run,main_B=sum(r['bytes'] for r in pre if '/studio/' not in r['path']),studio_B=sum(r['bytes'] for r in test),
@@ -234,12 +234,20 @@ async def flow(browser,width):
         await click(page,'#try-egger')
         await ready(page)
         out['initial']=await getstate(page)
+        await wait(page, room=3, shown='H1386', edge=1, open=False, w=800, h=2700, dir=1)
+        assert await page.locator(ROOM).get_attribute('aria-pressed') == 'true'
+        assert await page.locator('.srooms [data-room]').evaluate_all('xs=>xs.map(el=>el.dataset.room)') == ['3','0','1','2']
+        assert await page.locator('.srooms [data-room="3"] .shotflag').is_visible()
+        assert await page.locator('#stogether').is_visible() and await page.locator('#spaints').is_hidden()
+        await page.locator('.srooms canvas[data-preview="H1386"]').first.wait_for()
+        assert await page.locator('.srooms canvas[data-preview="H1386"]').count() == 4
         await page.wait_for_timeout(220)
         out['ctx']=await page.evaluate("""()=>{let canvas=document.querySelector('#sscene');return [window.studio.renderer,canvas.width,canvas.height]}""")
         await shot(page,name+'-start')
         await assertDialog(page)
         out['preview_clearance']=await page.evaluate("innerHeight-document.querySelector('#sadd').getBoundingClientRect().bottom")
-        await click(page,WOOD)
+        await click(page,'#stogether')
+        assert await page.locator('#ssearch').is_visible()
         out['search']={}
         for q in ['1180','Галифакс','H1180']:
             await page.fill('#ssearch',q)
@@ -250,7 +258,13 @@ async def flow(browser,width):
         await click(page,code('H1180'),DOOR)
         await page.select_option('#swidth',value='900')
         await page.select_option('#sheight',value='2900')
-        await click(page,data('edge',2),data('dir',-1),ROOM,data('wall',11))
+        await click(page,data('edge',2),data('dir',-1),ROOM)
+        await wait(page,shown='H1180')
+        assert 'H1180 ST37' in await page.locator('#smatchcode').inner_text()
+        await click(page,data('room',0))
+        await wait(page,room=0)
+        assert await page.locator('#spaints').is_visible() and await page.locator('#stogether').is_hidden()
+        await click(page,data('wall',11))
         await wait(page,wall=11)
         await click(page,data('room',1))
         await wait(page, room=1,wall=11,dir=-1,edge=2,w=900,h=2900,shown='H1180',open=False)
@@ -291,6 +305,13 @@ async def flow(browser,width):
         await settled(page,1,0)
         await click(page,ROOM,data('room',3))
         await wait(page,room=3,wall=11,dir=1,edge=2,w=900,h=2900,shown='H1180',open=True)
+        assert await page.locator('#spaints').is_hidden()
+        assert await page.locator('[data-wall][aria-pressed=true]').count() == 0
+        await click(page,data('room',2))
+        await wait(page,room=2,wall=11)
+        assert await page.locator('[data-wall="11"]').get_attribute('aria-pressed') == 'true'
+        await click(page,data('room',3))
+        await wait(page,room=3,wall=11)
         out['configured']=await getstate(page)
         await shot(page,name+'-chosen')
         await click(page,CLOSE)
@@ -307,13 +328,26 @@ async def flow(browser,width):
         out['refs']=txt
         out['url']=page.url
         await shot(page,name+'-form')
-        assert all(w in txt.lower() for w in ['h1180','st37','дуб галифакс натуральный','900','2900','шампань','мелкий кирпич','на себя','классика','фото']),txt
+        assert all(w in txt.lower() for w in ['h1180','st37','дуб галифакс натуральный','900','2900','шампань','панели egger h1180 st37','на себя','джапанди','фото']),txt
+        assert 'мелкий кирпич' not in txt.lower()
         await page.reload(wait_until='domcontentloaded')
         out['custom']=await page.evaluate("JSON.parse(sessionStorage.getItem('secretum-pro-selection')).egger")
-        assert out['custom']=={'version':'2026-12-12.1','code':'H1180','structure':'ST37','widthMm':900,'heightMm':2900,'finish':'champagne','opening':'toward','room':3,'wall':11},out['custom']
+        assert out['custom']=={'version':'2026-12-14.1','code':'H1180','structure':'ST37','widthMm':900,'heightMm':2900,'finish':'champagne','opening':'toward','room':3,
+                               'wall':None,'wallMode':'match-door','wallCode':'H1180','wallStructure':'ST37','interior':'japandi'},out['custom']
         assert 'Кромка и фурнитура' in txt
         out['refs_after_reload']=await page.locator('#selected-refs').inner_text()
         assert out['refs']==out['refs_after_reload']
+        await click(page,OPEN)
+        await ready(page)
+        await wait(page,room=3,shown='H1180',wall=11)
+        await click(page,ROOM,data('room',1))
+        await wait(page,room=1,wall=11)
+        assert await page.evaluate("JSON.parse(sessionStorage.getItem('secretum-pro-selection')).egger")==out['custom']
+        await click(page,ADD)
+        plain=await page.evaluate("JSON.parse(sessionStorage.getItem('secretum-pro-selection'))")
+        assert plain['photo'] and 'Мелкий кирпич' in plain['finish'] and 'Лофт' in plain['finish']
+        assert plain['egger']['wall']==11 and plain['egger']['room']==1
+        assert not set(plain['egger']).intersection({'wallMode','wallCode','wallStructure','interior'})
         out['ok']=len(err)==0
     except Exception as e:
         out['exception']=traceback.format_exc()
@@ -339,7 +373,7 @@ async def faults(browser):
         track.append(path)
         n=track.count(path)
         with contextlib.suppress(Exception):
-            if path=='H1180.webp':
+            if path=='H1386.webp':
                 if n==1:
                     return await r.fulfill(status=503,content_type='text/plain',body='scheduled')
                 if n==2:
@@ -375,15 +409,15 @@ async def faults(browser):
         passed.set()
         await click(page,'#sretry')
         await ready(page)
-        await wait(page,shown='H1180')
+        await wait(page,shown='H1386')
         assert await page.evaluate('window.__before===performance.timeOrigin')
         out['trace']=await page.evaluate('window.__events')
-        await click(page,code('H1113'))
+        await click(page,WOOD,code('H1113'))
         await page.locator('#sagain').wait_for(state='visible')
         assert await page.is_disabled('#sadd')
         out['404']=await page.locator('#ssmall').inner_text()
         out['pending_state']=await getstate(page)
-        assert out['pending_state']['shown']=='H1180'
+        assert out['pending_state']['shown']=='H1386'
         await click(page,'#sagain')
         await wait(page,shown='H1113')
         await page.wait_for_timeout(160)
@@ -447,7 +481,7 @@ async def slow(browser):
         await page.evaluate(TRACE)
         await click(page,OPEN)
         await ready(page)
-        await wait(page,shown='H1180')
+        await wait(page,shown='H1386')
         out['trace']=await page.evaluate('window.__events')
         pre=[it['progress'] for it in out['trace'] if it['visible'] and not it['ready']]
         assert pre==sorted(pre) and len(pre)>=4 and pre[-1]<100

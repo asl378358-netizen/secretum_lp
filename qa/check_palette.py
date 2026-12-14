@@ -23,12 +23,14 @@ def sheet(ims,name,cols):
  page.save(out/(name+'.jpg'),quality=92,optimize=True)
 def main(pw):
  b=browser(pw);ctx=b.new_context(viewport={'width':1260,'height':786},reduced_motion='reduce')
- # Read actual rendered pixels immediately after drawing, before a non-preserved GL buffer is released.
+ # Detail views draw the background first and the door in a second pass.
+ # Capture after both draws, before the non-preserved GL buffer is released.
  ctx.add_init_script("""for (const C of [WebGLRenderingContext,WebGL2RenderingContext]){
  let original=C.prototype.drawArrays;
  C.prototype.drawArrays=function(...args){
   original.apply(this,args);if(this.canvas.id==='sscene'&&window.capture){
-   window.png=this.canvas.toDataURL('image/png'); window.capture=false;
+   window.capture=false;
+   queueMicrotask(()=>{window.png=this.canvas.toDataURL('image/png')});
   }
  }
  }""")
@@ -91,7 +93,7 @@ def main(pw):
  maxdist=max(np.mean(abs(a-surface[0])) for a in surface)
  print('25 sizes, fixed crop MAE',maxdist,flush=True);assert maxdist<2
  sheet(dims,'sizes',5);save('sizes',dict(params=records,error=maxdist))
- get([], [900,2900]);stage('[data-tab=room]');walls=[]
+ get([], [900,2900]);stage('[data-tab=room]');get([choice('room',0)]);walls=[]
  for i in range(12):
   im,m=get([choice('wall',i)]);assert m['wall']==i
   label=p.locator(choice('wall',i)).inner_text()
@@ -104,7 +106,7 @@ def main(pw):
    for k in [0,1]:
     im,m=get([choice('dir',d)]+(['#stoggle'] if k!=p.evaluate('Number(studio.state.open)') else []))
     assert abs(m['angle']-1.12*d*k)<.001 and m['dir']==d and m['open']==bool(k)
-    title=['Минимализм','Лофт','Хай-тек','Классика'][i]+' · '+t+' · '+('открыта' if k else 'закрыта')
+    title=['Минимализм','Лофт','Хай-тек','Единый декор'][i]+' · '+t+' · '+('открыта' if k else 'закрыта')
     previews.append((title,im.resize((445,375),Image.Resampling.LANCZOS)));records.append(m)
  sheet(previews,'spaces',4);save('openings',records)
  print('16 states',flush=True)
@@ -112,9 +114,12 @@ def main(pw):
  ed=[]
  for d in [1,-1]:
   get([choice('dir',d)])
+  metals=set()
   for i,name in enumerate(['Алюминий','Чёрный','Шампань']):
    im,m=get([choice('edge',i)]);assert m['edge']==i and m['close']==1
+   metals.add(hashlib.sha256(im.tobytes()).digest())
    ed.append((name+(' · на себя' if d==1 else ' · от себя'),im.resize((445,375),Image.Resampling.LANCZOS)))
+  assert len(metals)==3, ('identical hardware renders',d)
  sheet(ed,'edge',3);get([choice('camera','front')]);get(['#stoggle'])
  ex=[]
  for code,w in [('H3195',0),('H1199',6),('H3195',6),('H1199',0)]:

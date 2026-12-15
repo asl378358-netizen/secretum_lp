@@ -29,7 +29,7 @@ function numberOf($v):string{
     if(strlen($n)===11&&$n[0]==='8')return '+7'.substr($n,1);
     return strlen($n)===11&&$n[0]==='7'?'+'.$n:$n;
 }
-function settings(string $site,bool $qa=false):array{
+function settings(string $site,bool $unused=false):array{
     $off=['active'=>false,'assist'=>false,'max'=>LIMIT,'rev'=>'','helpRev'=>'','ttl'=>259200];
     $dir=dirname(HOME).'/www/'.$site.'/legal/';
     if(is_file(HOME.'/pause')||(!LAB&&!is_file(HOME.'/crm.key')))return $off;
@@ -115,6 +115,9 @@ function optionalData(array $p,string $kind,array &$warnings):array{
         if(strlen($mail)<=254&&filter_var($mail,FILTER_VALIDATE_EMAIL))$a['email']=$mail;
         else $warnings[]='Почта не добавлена.';
     }
+    if($kind==='video'){
+        $a['film']=match($p['film']??'both'){'leaf-frame'=>'Деревянный каркас до обшивки','edge-detail'=>'Притвор и кромка установленной двери',default=>'Оба ролика'};
+    }
     if(!in_array($kind,['retail','project'],true))return $a;
     if(!empty($p['link'])){
         $link=limited($p['link'],2049);
@@ -187,6 +190,10 @@ function acceptRequest($site,$owner,$cfg,$p,$file=null):array{
         $phone=numberOf($p['phone']??null);$ch=$p['channel']??null;
         ensure($phone!==''&&is_string($ch)&&isset(CHANNELS[$ch])&&($p['consent']??null)===true);
         $a=['phone'=>$phone,'channel'=>$ch,'at'=>$now,'rev'=>$cfg['revs'][$kind],'consent'=>true];
+        // A temporary private allowlist identifies only the operator's control line.
+        // No additional field or tracking parameter is sent by unfinished forms.
+        $control=HOME.'/control-line.sha256';
+        if(is_file($control)&&filemtime($control)>time()-86400&&hash_equals(trim(file_get_contents($control)),hash('sha256',$phone)))$test=1;
         if(!$r)quota('new'.$owner,LAB?200:10,3600);
     }
     if($op==='help'||$op==='activity'){
@@ -206,7 +213,7 @@ function acceptRequest($site,$owner,$cfg,$p,$file=null):array{
         $warnings=[];$state='full';
         if($op==='submit'){
             $a['name']=limited($p['name']??'');ensure($a['name']!=='');
-            if(preg_match('/^ТЕСТ SECRETUM · НЕ ОБРАБАТЫВАТЬ · S[0-9A-Z-]{6,24}$/uD',$a['name']))$test=1;
+            if(preg_match('/^ТЕСТ SECRETUM\. НЕ ОБРАБАТЫВАТЬ · S[0-9A-Z-]{6,24}$/uD',$a['name'])||$a['name']==='Тест Секретум')$test=1;
             sql("DELETE FROM consent_events WHERE site=? AND id=? AND purpose='help'",$site,$id);
             auditConsent($site,$id,$kind,$cfg,'submit',$now);
             $a['comment']=limited($p['comment']??'',6000);
@@ -258,7 +265,10 @@ function titleFor($r,$a){
         'video'=>'Запрос видео','access'=>'Доступ в кабинет',
         'project'=>isset($a['egger'])?'Проект EGGER':'Расчёт проекта',
         default=>empty($a['photoId'])?'Расчёт стоимости':'Расчёт по фото '.$a['photoId']};
-    if($r['test']&&str_starts_with($a['name']??'','ТЕСТ SECRETUM · НЕ ОБРАБАТЫВАТЬ · S'))$prefix=$a['name'].' · '.substr($prefix,strlen('TEST · '));
+    if($r['test']){
+        $label=str_starts_with($a['name']??'','ТЕСТ SECRETUM. НЕ ОБРАБАТЫВАТЬ · S')?$a['name']:'ТЕСТ SECRETUM. НЕ ОБРАБАТЫВАТЬ · S'.strtoupper(substr($r['id'],0,10));
+        $prefix=$label.' · '.substr($prefix,strlen('TEST · '));
+    }
     return $prefix.($r['state']==='help'?'Нужна помощь с заявкой':$topic);
 }
 function notes($r,$a){
@@ -267,7 +277,7 @@ function notes($r,$a){
     if($r['state']==='help')$lines[]='Клиент попросил связаться, если не закончит заявку. Только одна попытка. После неё отметьте в таймлайне #связались.';
     $lines[]='Канал — '.CHANNELS[$a['channel']];
     if($r['kind']==='video'&&$a['channel']==='phone')$lines[]='При звонке уточнить способ передачи видео';
-    foreach(['section'=>'Раздел','photoId'=>'Фото','finish'=>'Отделка','link'=>'Проект','comment'=>'Комментарий'] as $k=>$label)if(!empty($a[$k]))$lines[]=$label.' — '.asText($a[$k]);
+    foreach(['film'=>'Видео','section'=>'Раздел','photoId'=>'Фото','finish'=>'Отделка','link'=>'Проект','comment'=>'Комментарий'] as $k=>$label)if(!empty($a[$k]))$lines[]=$label.' — '.asText($a[$k]);
     if(isset($a['egger'])){
         $e=$a['egger'];$lines[]='EGGER '.$e['code'].' '.$e['structure'].' · '.$e['name'].' · '.$e['widthMm'].' × '.$e['heightMm'].' мм';
         if($e['room']===3)$lines[]='Единый декор · панели '.$e['wallCode'].' '.$e['wallStructure'];
@@ -553,7 +563,7 @@ function installRoutes():array{
             $old=umask(0022);
             try{if(!mkdir($dir,0755,true))throw new RuntimeException('mkdir');}finally{umask($old);}
         }
-        $stub="<?php\nrequire dirname(__DIR__,4).'/secretum-leads/queue.php';\nserveLead('".$site."');\n";
+        $stub="<?php\nrequire dirname(__DIR__,4).'/secretum-leads/gateway.php';\nserveLead('".$site."');\n";
         $route=$dir.'/index.php';
         if(!file_exists($route)){
             $f=fopen($route,'x');if(!$f)throw new RuntimeException('stub');
@@ -566,12 +576,12 @@ function installRoutes():array{
 
 function verifyControls(){
     $out=['mode'=>'check','at'=>gmdate('c'),'cards'=>[]];
-    $recent=sql("SELECT * FROM requests WHERE state='full' AND crm IS NOT NULL AND test=1 AND updated>? ORDER BY updated DESC LIMIT 12",nowS()-86400)->fetchAll();
+    $recent=sql("SELECT * FROM requests WHERE state IN ('full','help') AND crm IS NOT NULL AND test=1 AND updated>? ORDER BY updated DESC LIMIT 12",nowS()-86400)->fetchAll();
     foreach($recent as $r){
         $a=json_decode($r['data'],true);
-        if(!preg_match('/^ТЕСТ SECRETUM · НЕ ОБРАБАТЫВАТЬ · (S[0-9A-Z-]{6,24})$/uD',$a['name']??'',$m))continue;
+        if(!preg_match('/^ТЕСТ SECRETUM\. НЕ ОБРАБАТЫВАТЬ · (S[0-9A-Z-]{6,24})$/uD',$a['name']??'',$m))$m=[0,'S'.strtoupper(substr($r['id'],0,10))];
         $key=$m[1];$previous=readJson(HOME.'/control.json')['cards'][$key]??null;
-        if(!empty($previous['validated'])&&$r['updated']<nowS()-600){$out['cards'][$key]=$previous;continue;}
+        if($previous&&$r['updated']<nowS()-1200&&$previous['state']===$r['state']&&!empty($previous['validated'])){$out['cards'][$key]=$previous;continue;}
         try{
             $item=receipt($r['crm']);$expected=fieldsFor($r,$a,sourceId());
             $n=crm('crm.item.list',['entityTypeId'=>1,'select'=>['id'],'filter'=>['=originatorId'=>SYSTEM,'=originId'=>$r['id']]]);
@@ -583,9 +593,14 @@ function verifyControls(){
             }
             $check=['id'=>(int)$item['id'],'typed'=>$r['kind'],'channel'=>$a['channel'],'owner'=>(int)$item['assignedById'],
                 'stage'=>$item['stageId'],'source'=>$item['sourceId'],'count'=>count($n['items']),'files'=>(int)$files,
-                'test'=>str_contains($item['title'],$key),'name'=>($item['name']??'')===$a['name'],'phone'=>$phone,'email'=>$mail,
+                'test'=>str_contains($item['title'],'ТЕСТ SECRETUM. НЕ ОБРАБАТЫВАТЬ'),'request'=>$r['id'],'state'=>$r['state'],'name'=>!isset($a['name'])||($item['name']??'')===$a['name'],'phone'=>$phone,'email'=>$mail,
                 'origin'=>$item['originId']===$r['id'],'site'=>str_contains($item['comments']??'',$r['site']),
-                'details'=>str_contains($item['comments']??'',CHANNELS[$a['channel']]),'noForm'=>empty($item['webformId'])];
+                'details'=>str_contains($item['comments']??'',CHANNELS[$a['channel']]),
+                'photo'=>empty($a['photoId'])||str_contains($item['comments']??'','Фото — '.$a['photoId']),
+                'decor'=>empty($a['egger'])||str_contains($item['comments']??'',$a['egger']['code'].' '.$a['egger']['structure']),
+                'film'=>empty($a['film'])||str_contains($item['comments']??'',$a['film']),
+                'section'=>empty($a['section'])||str_contains($item['comments']??'',$a['section']),
+                'title'=>titleFor($r,$a)===($item['title']??''),'noForm'=>empty($item['webformId'])];
             $check['validated']=!in_array(false,$check,true)&&$check['count']===1&&$check['stage']===START_STAGE&&$check['owner']===OWNER&&$check['source']===$expected['sourceId'];
             $out['cards'][$key]=$check;
         }catch(Throwable){$out['cards'][$key]=['id'=>$r['crm'],'validated'=>false];}

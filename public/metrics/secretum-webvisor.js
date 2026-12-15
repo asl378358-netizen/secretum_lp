@@ -35,7 +35,7 @@
       if(before==='pending'&&ownTag)ownTag.remove();
     }
   }
-  function start({publicPage=false,consent=false}={}){
+  function start({publicPage=false,consent=false,viewer=false}={}){
     if(consent!==true||publicPage!==true||!publicRoute())return false;
     if(state==='active'||state==='pending')return true;
     if(state!=='idle')return false;
@@ -52,11 +52,13 @@
       ownTag.referrerPolicy='strict-origin';
       ownTag.onload=()=>{if(state==='pending')state='active'};
       ownTag.onerror=()=>{if(state==='pending')stop()};
-      w.ym(id,'init',{webvisor:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,
+      w.ym(id,'init',viewer?{defer:true,webvisor:false,clickmap:false,trackLinks:false,
+        accurateTrackBounce:false,trackHash:false,childIframe:false,ecommerce:false,referrer:'',url:w.location.origin+w.location.pathname}:
+        {webvisor:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,
         trackHash:false,childIframe:false,ecommerce:false,referrer:d.referrer||'',url:w.location.href});
-      w.secretumAnalyticsAllowed=true;
+      w.secretumAnalyticsAllowed=!viewer;
       d.head.appendChild(ownTag);
-      return w.secretumAnalyticsAllowed===true;
+      return viewer||w.secretumAnalyticsAllowed===true;
     }catch{stop();return false}
   }
   w.secretumAnalyticsAllowed=false;

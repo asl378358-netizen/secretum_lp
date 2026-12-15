@@ -121,7 +121,9 @@ function mount(form,kind,options={}) {
       .catch(()=>{if(id!==current||version!==rev)return;help.checked=false;pendingCancel=true;refresh();notice(helpMsg,'Не удалось подтвердить сохранение просьбы. Основная заявка доступна.');});
   }
   function beat(){
-    if(!activeNumber||unconfirmed||busy||!help.checked||keepalive)return;
+    // The one-shot request can already be in the manager's queue. A late full
+    // submission keeps its ID. Never try to postpone or reopen a due request.
+    if(!activeNumber||unconfirmed||busy||!help.checked||keepalive||Date.now()-lastBeat>=600000)return;
     const current=id;
     keepalive=setTimeout(async()=>{
       keepalive=0;if(!activeNumber||!help.checked||busy||current!==id)return;

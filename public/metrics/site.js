@@ -3,9 +3,18 @@
   'use strict';
   const api=window.SecretumMetrics;
   const root=document;
-  const pref='secretum-metrics-v3';
+  // An analyst opens a separate, sandboxed copy of the public URL in Maps.
+  // Never reuse a visitor's consent or enable analytics in arbitrary embeds.
+  const viewer=(()=>{
+    if(window.top===window||window.parent!==window.top||new URLSearchParams(location.search).get('_ym_debug')!=='1')return false;
+    try {
+      const parentOrigin=location.ancestorOrigins?.[0]||new URL(document.referrer).origin;
+      return ['https://metrika.yandex.ru','https://metrica.yandex.com'].includes(parentOrigin);
+    } catch {return false;}
+  })();
+  const pref=viewer?'secretum-map-viewer-v1':'secretum-metrics-v3';
   const version='2026-12-15.2.707b38afbf90bd57a3dcd04114f1693e7b568474cd7c219d6d2a6895e2c52bf4';
-  const publicPage=window.top===window && ['secretum.top','pro.secretum.top'].includes(location.hostname)
+  const publicPage=(window.top===window||viewer) && ['secretum.top','pro.secretum.top'].includes(location.hostname)
     && location.protocol==='https:' && ['/', '/index.html'].includes(location.pathname);
   let privateView=false, started=false, stopped=false, resume=false, choice, expires;
   const opaque=()=>crypto.randomUUID().replace(/-/g,'');
@@ -53,14 +62,14 @@
   function apply(){
     timer();
     if(!choice?.allow){halt();return;}
-    if(!api||privateView||!publicPage||!safeReferrer()||started)return;
+    if(!api||privateView||!publicPage||(!viewer&&!safeReferrer())||started)return;
     if(stopped){
       const draft=[...root.querySelectorAll('form')].some(f=>[...f.elements].some(e=>e.checked||e.value&&e.type!=='submit'))||root.querySelector('.fileRemove,.file-list li, .ref-chip, #chosen:not([hidden])');
       if(draft||root.querySelector('dialog[open]')){resume=true;return;}
       location.reload();return;
     }
     decorate(root);
-    started=api.start({publicPage,consent:choice.allow});
+    started=api.start({publicPage,consent:choice.allow,viewer});
   }
   function show(){
     const b=root.getElementById('analytics-choice');if(b)b.hidden=false;
@@ -81,8 +90,9 @@
     root.querySelectorAll('[data-analytics-settings]').forEach(x=>x.addEventListener('click',()=>{show();panel.querySelector('button').focus({preventScroll:true});}));
     panel.querySelector('[data-yes]').onclick=()=>set(true);
     panel.querySelector('[data-no]').onclick=()=>set(false);
+    if(window.top!==window&&!viewer)return;
     choice=read();
-    if(choice)apply();else if(window.top===window)show();
+    if(choice)apply();else show();
     window.addEventListener('storage',e=>{if(e.key!==pref&&e.key!==null)return;choice=read();apply();panel.hidden=!!choice;});
     window.addEventListener('pageshow',e=>{if(e.persisted){choice=read();apply();panel.hidden=!!choice;}});
     let egger=false;

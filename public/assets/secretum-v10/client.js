@@ -266,23 +266,18 @@ function routePhoto() {
   scrollToSection($('interiors'), { behavior: 'instant' });
   full(c, photoButton?.textContent === ref(c) ? photoButton : document.activeElement);
 }
-function renderChosen(){const box=$('chosen');box.hidden=!chosen;box.replaceChildren();if(chosen)add(box,element('span','reference','В заявке · '+ref(chosen)),button('Убрать',()=>{chosen='';const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(null,'',u.href);renderChosen();},'fileRemove'));}
-const fields={phone:{name:'Имя · по желанию',phone:'Телефон'},telegram:{name:'Имя пользователя в Telegram',phone:'Телефон · по желанию'},max:{name:'Имя пользователя или ссылка в MAX',phone:'Телефон · по желанию'}};const values={phone:'',telegram:'',max:''};let prev='phone';
-function channel(){const val=$('channel').value;values[prev]=$('contactName').value;prev=val;const m=fields[val];$('nameLabel').textContent=m.name;$('phoneLabel').textContent=m.phone;$('phone').required=val==='phone';$('contactName').name=val==='phone'?'name':'messenger';$('contactName').autocomplete=val==='phone'?'given-name':'off';$('contactName').placeholder=val==='telegram'?'@username':val==='max'?'Имя или ссылка на профиль':'';$('contactName').value=values[val];['phone','contactName'].forEach(k=>$(k).setCustomValidity(''));}
-$('channel').addEventListener('change',channel);[$('phone'),$('contactName')].forEach(el=>el.addEventListener('input',()=>{['phone','contactName'].forEach(k=>$(k).setCustomValidity(''));}));
+function renderChosen(){$('lead')._lead?.activity();const box=$('chosen');box.hidden=!chosen;box.replaceChildren();if(chosen)add(box,element('span','reference','В заявке · '+ref(chosen)),button('Убрать',()=>{chosen='';const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(null,'',u.href);renderChosen();},'fileRemove'));}
 let picked=[];
-function fileList(){const l=$('fileList');l.replaceChildren(...picked.map((f,i)=>button('Удалить '+f.name,()=>{picked.splice(i,1);fileList();},'fileRemove')));}
+function fileList(){const l=$('fileList');l.replaceChildren(...picked.map((f,i)=>button('Удалить '+f.name,()=>{picked.splice(i,1);fileList();$("lead")._lead?.activity();},'fileRemove')));}
 $('files').addEventListener('change',()=>{for(const f of $('files').files)if(!picked.some(g=>g.name===f.name&&g.size===f.size&&g.lastModified===f.lastModified))picked.push(f);$('files').value='';fileList();});
-$('lead').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,ch=$('channel').value,ph=$('phone').value.trim(),handle=$('contactName').value.trim(),status=$('formStatus');
- if((ph||ch==='phone')&&!/^\+?[\d\s()\-]{7,26}$/.test(ph)||ph&&!(ph.replace(/\D/g,'').length>=7&&ph.replace(/\D/g,'').length<=15)){$('phone').setCustomValidity('Введите номер телефона с кодом города или страны.');$('phone').reportValidity();return;}
- if(ch!=='phone'&&!ph&&!handle){$('contactName').setCustomValidity('Укажите имя пользователя, ссылку на профиль или телефон.');$('contactName').reportValidity();return;}if(!form.reportValidity())return;
- if(!cfg.endpoint||!cfg.documents?.privacy||!cfg.documents?.consent){status.textContent='Отправка в этой копии отключена. Связаться с Secretum можно по телефону +7 958 111-45-85.';return;}
- const send=form.querySelector('[type=submit]');if(send.disabled)return;send.disabled=true;status.textContent='Отправляем…';
- const data=new FormData(form);data.delete('files');picked.forEach(f=>data.append('files',f,f.name));if(chosen){data.set('photo',ref(chosen));data.set('photoId',chosen);}data.set('consent','yes');data.set('consentRevision',cfg.consentRevision||'');data.set('attribution',JSON.stringify(window.secretumAttribution()));
- try{const url=new URL(cfg.endpoint,location.href);if(url.origin!==location.origin)throw Error('endpoint');const result=await fetch(url,{method:'POST',body:data,credentials:'same-origin'});const receipt=await result.json();const denied=receipt?.accepted===false||receipt?.success===false||!!receipt?.error||(Array.isArray(receipt?.errors)&&receipt.errors.length>0);const confirmed=receipt?.accepted===true||receipt?.success===true;if(!result.ok||denied||!confirmed)throw Error('delivery');status.textContent='Заявка отправлена. Ответим выбранным способом.';form.reset();picked=[];fileList();chosen='';const address=new URL(location.href);address.searchParams.delete('photo');history.replaceState(null,'',address.href);renderChosen();Object.keys(values).forEach(k=>values[k]='');prev='phone';channel();}catch{status.textContent='Отправить не получилось. Можно попробовать ещё раз или позвонить по номеру +7 958 111-45-85.';}finally{send.disabled=false;}
+window.SecretumLead?.mount($('lead'),'retail',{
+ files:()=>picked, extra:()=>({photoId:chosen}),
+ clear(){picked=[];fileList();chosen='';const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(null,'',u.href);renderChosen();}
 });
-const legal={privacy:['Политика обработки персональных данных','В автономной копии формы контакты и файлы остаются в вашем браузере.'],consent:['Согласие на обработку персональных данных','Отметка относится к данным, которые вы указали для ответа на запрос. В автономной копии формы они остаются в браузере.'],seller:['Реквизиты продавца','В автономной копии реквизиты продавца не подключены.']};
-document.querySelectorAll('[data-doc]').forEach(a=>{const k=a.dataset.doc;if(cfg.documents?.[k]){a.href=cfg.documents[k];a.target='_blank';a.rel='noopener';return;}a.addEventListener('click',e=>{e.preventDefault();const box=wrap('legalnote',element('p','','Действующий документ Secretum пока не подключён к этому предпросмотру. Запросите его у Secretum по телефону +7 958 111-45-85.'));openBox(a,legal[k][0],box);});});
+document.querySelectorAll('[data-doc]').forEach(a=>a.addEventListener('click',e=>{
+ if(!a.getAttribute('href').startsWith('#'))return;
+ e.preventDefault();openBox(a,a.textContent,wrap('legalnote',element('p','','Документ пока не опубликован. Обратитесь в Secretum по телефону на сайте.')));
+}));
 /* Preserve the focus of a keyboard-operated control when its gallery redraws. */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||e.detail!==0||dlg.open||!b.parentElement)return;const scope=b.closest('[id]');if(!scope?.id)return;const aria=b.getAttribute('aria-label'),label=b.textContent;setTimeout(()=>{if(b.isConnected||dlg.open||document.activeElement!==document.body)return;const fresh=Array.from($(scope.id)?.querySelectorAll('button')||[]).find(n=>n.getAttribute('aria-label')===aria&&n.textContent===label);fresh?.focus({preventScroll:true});});},true);
 renderHero();renderGallery();renderOpening();renderWalls();renderFinishes();renderSizes();renderTech();renderFactory();renderFaq();
@@ -292,5 +287,5 @@ if (location.hash === '#interiors' && new URL(location.href).searchParams.has('p
 } else {
   routePhoto();
 }
-$('lead').querySelector('[type=submit]').disabled=false;
+
 })();

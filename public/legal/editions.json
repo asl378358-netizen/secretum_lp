@@ -1,0 +1,39 @@
+{
+  "files": {
+    "access": {
+      "date": "2026-12-15",
+      "sha256": "90b6828c8994fc7621dbc0ab988802bc053c70ed406d1bfdbe9546b8a5301b0c",
+      "version": "2"
+    },
+    "analytics": {
+      "date": "2026-12-15",
+      "sha256": "707b38afbf90bd57a3dcd04114f1693e7b568474cd7c219d6d2a6895e2c52bf4",
+      "version": "2"
+    },
+    "consent": {
+      "date": "2026-12-15",
+      "sha256": "392aac2f084c32383d6cc992c80920af287dbcbad696a2685f541179ad81a696",
+      "version": "2"
+    },
+    "help": {
+      "date": "2026-12-15",
+      "sha256": "52018e7bc2a510add05d968ce559cf3f578cec71f091b8150799afcddc6847ea",
+      "version": "2"
+    },
+    "privacy": {
+      "date": "2026-12-15",
+      "sha256": "97688befedefa02ba8cdf733a40969b6a0b623740ed9a77ca9f39ac4c80ee6a4",
+      "version": "2"
+    },
+    "seller": {
+      "date": "2026-12-15",
+      "sha256": "f3f48902c7463c507c031d5b24d23a2cf4d8f77886772e642100021710ffd40a",
+      "version": "2"
+    },
+    "video": {
+      "date": "2026-12-15",
+      "sha256": "fed32fee67bc1ec523e29f868ce844d8a6505045458b61bb2ce9f4e191ff135b",
+      "version": "2"
+    }
+  }
+}

@@ -30,27 +30,45 @@ function numberOf($v):string{
     return strlen($n)===11&&$n[0]==='7'?'+'.$n:$n;
 }
 function settings(string $site,bool $qa=false):array{
-    $off=['active'=>false,'assist'=>false,'max'=>LIMIT,'rev'=>'','helpRev'=>'','ttl'=>0];
-    if($qa||LAB){
-        return ['active'=>true,'policy'=>'/test-policy','consent'=>'/test-consent','assist'=>'/test-help','rev'=>'simulation-1','helpRev'=>'simulation-1','ttl'=>86400,'max'=>LIMIT,'test'=>true];
+    $off=['active'=>false,'assist'=>false,'max'=>LIMIT,'rev'=>'','helpRev'=>'','ttl'=>259200];
+    $dir=dirname(HOME).'/www/'.$site.'/legal/';
+    if(is_file(HOME.'/pause')||(!LAB&&!is_file(HOME.'/crm.key')))return $off;
+    $s=readJson(HOME.'/config.json');
+    $meta=readJson($dir.'editions.json');
+    if(empty($meta['files']))return $off;
+    $revisions=[];$c=['active'=>true,'policy'=>'/legal/privacy.html','consent'=>'/legal/consent.html','assist'=>'/legal/help.html','max'=>LIMIT,'ttl'=>(int)($s['helpSeconds']??259200),'test'=>LAB];
+    foreach(['privacy','consent','help','video','access','analytics','seller'] as $name){
+        $path=$dir.$name.'.html';
+        if(!is_file($path)||is_link($path))return $off;
+        $version=$meta['files'][$name]??[];
+        $sha=hash_file('sha256',$path);
+        if(($version['sha256']??null)!==$sha)return $off;
+        $copy=HOME.'/text-'.$sha.'.html';
+        if(!is_file($copy)){
+            $temp=$copy.'.'.bin2hex(random_bytes(6));
+            if(!copy($path,$temp)||hash_file('sha256',$temp)!==$sha||!rename($temp,$copy))return $off;
+        }
+        $revisions[$name]=$version['date'].'-'.$version['version'].'-'.$sha;
+        $c[$name==='privacy'?'policy':$name]='/legal/'.$name.'.html';
     }
-    $c=readJson(HOME.'/approval.json')[$site]??[];
-    $docs=static function($s)use($site){
-        $p=dirname(HOME).'/www/'.$site.$s;
-        return preg_match('~^/legal/[a-zA-Z0-9_-]+\.(pdf|html)$~D',$s)&&is_file($p)&&filesize($p)>100;
-    };
-    if(empty($c['enabled'])||empty($c['approved'])||empty($c['notificationChecked'])||empty($c['rfChecked'])||
-       empty($c['rev'])||!$docs($c['policy']??'')||!$docs($c['consent']??'')||!is_file(HOME.'/crm.key'))return $off;
-    if(empty($c['assistEnabled'])||empty($c['helpRev'])||!$docs($c['assist']??'')||($c['ttl']??0)<600)$c['assist']=false;
-    $c['active']=true;
-    return $c+$off;
+    $c['revs']=['retail'=>$revisions['consent'],'project'=>$revisions['consent'],'video'=>$revisions['video'],'access'=>$revisions['access']];
+    $c['rev']=$revisions['consent'];$c['helpRev']=$revisions['help'];$c['policyRev']=$revisions['privacy'];
+    if(empty($s['assistEnabled'])||$c['ttl']<600)$c['assist']=false;
+    if(!$s['formsEnabled'])return $off;
+    return $c;
+}
+function auditConsent($site,$id,$purpose,$cfg,$event,$now){
+    $version=$purpose==='help'?$cfg['helpRev']:$cfg['revs'][$purpose];
+    sql('INSERT INTO consent_events(site,id,purpose,basis,version,policy,event,at) VALUES (?,?,?,?,?,?,?,?)',
+        $site,$id,$purpose,'consent',$version,$cfg['policyRev'],$event,$now);
 }
 function db():PDO{
     static $db;
     if($db)return $db;
     $db=new PDO('sqlite:'.HOME.'/leads.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $db->exec("PRAGMA busy_timeout=10000; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;
-      CREATE TABLE IF NOT EXISTS requests(site TEXT,id TEXT,owner TEXT,kind TEXT,seq INTEGER,state TEXT,data TEXT,created INTEGER,updated INTEGER,due INTEGER,expires INTEGER,crm INTEGER,remote TEXT,test INTEGER,PRIMARY KEY(site,id));
+      CREATE TABLE IF NOT EXISTS requests(site TEXT,id TEXT,owner TEXT,kind TEXT,seq INTEGER,state TEXT,data TEXT,created INTEGER,updated INTEGER,due INTEGER,expires INTEGER,crm INTEGER,remote TEXT,test INTEGER,checked_at INTEGER DEFAULT 0,help_field INTEGER DEFAULT 0,PRIMARY KEY(site,id));
+      CREATE TABLE IF NOT EXISTS consent_events(site TEXT,id TEXT,purpose TEXT,basis TEXT,version TEXT,policy TEXT,event TEXT,at INTEGER);
       CREATE TABLE IF NOT EXISTS jobs(site TEXT,id TEXT,run INTEGER,tries INTEGER,uncertain INTEGER,reason TEXT,PRIMARY KEY(site,id),FOREIGN KEY(site,id) REFERENCES requests(site,id) ON DELETE CASCADE);
       CREATE TABLE IF NOT EXISTS files(site TEXT,id TEXT,hash TEXT,name TEXT,bytes BLOB,sent INTEGER,PRIMARY KEY(site,id,hash),FOREIGN KEY(site,id) REFERENCES requests(site,id) ON DELETE CASCADE);
       CREATE TABLE IF NOT EXISTS limits(h TEXT PRIMARY KEY,period INTEGER,n INTEGER);
@@ -145,9 +163,9 @@ function uploadInfo($file):array{
 function acceptRequest($site,$owner,$cfg,$p,$file=null):array{
     $now=nowS();$op=$p['op']??'';$id=$p['id']??'';$kind=$p['kind']??'';$seq=$p['seq']??0;$test=(int)!empty($cfg['test']);
     ensure(is_string($id)&&preg_match('/^[a-f0-9]{32}$/D',$id)&&in_array($kind,SITES[$site],true)&&is_int($seq)&&$seq>0&&$seq<100000000);
-    ensure(empty($p['address2'])&&($p['rev']??null)===$cfg['rev']&&in_array($op,['submit','amend','help','activity','cancel','file'],true));
+    ensure(empty($p['address2'])&&($p['rev']??null)===$cfg['revs'][$kind]&&($p['policyRev']??null)===$cfg['policyRev']&&in_array($op,['submit','amend','help','activity','cancel','file'],true));
     $r=requestRow($site,$id);
-    if($r)ensure(hash_equals($r['owner'],$owner)&&$r['kind']===$kind&&(int)$r['test']===$test,403);
+    if($r)ensure(hash_equals($r['owner'],$owner)&&$r['kind']===$kind,403);
     $prior=$r['state']??'';
     $a=$r?json_decode($r['data'],true,32,JSON_THROW_ON_ERROR):[];
     if($op==='file'){
@@ -168,23 +186,29 @@ function acceptRequest($site,$owner,$cfg,$p,$file=null):array{
     if(in_array($op,['submit','help'],true)){
         $phone=numberOf($p['phone']??null);$ch=$p['channel']??null;
         ensure($phone!==''&&is_string($ch)&&isset(CHANNELS[$ch])&&($p['consent']??null)===true);
-        $a=['phone'=>$phone,'channel'=>$ch,'at'=>$now,'rev'=>$cfg['rev'],'consent'=>true];
+        $a=['phone'=>$phone,'channel'=>$ch,'at'=>$now,'rev'=>$cfg['revs'][$kind],'consent'=>true];
         if(!$r)quota('new'.$owner,LAB?200:10,3600);
     }
     if($op==='help'||$op==='activity'){
         ensure(!empty($cfg['assist']),403);
         if($op==='help'){
-            ensure(($p['help']??null)===true&&($p['helpRev']??null)===$cfg['helpRev']);
+            ensure(($p['helpConsent']??null)===true&&($p['help']??null)===true&&($p['helpRev']??null)===$cfg['helpRev']);
             if($prior==='help')ensure($phone===json_decode($r['data'],true)['phone'],409);
-            $a+=['help'=>true,'helpRev'=>$cfg['helpRev']];
+            $a+=['help'=>true,'helpRev'=>$cfg['helpRev'],'helpConsent'=>true];
+            $a['rev']=$cfg['helpRev'];
+            if($prior!=='help')auditConsent($site,$id,'help',$cfg,'consent',$now);
         }else ensure($prior==='help'&&!$r['crm']&&$a['help']&&$a['helpRev']===$cfg['helpRev'],409);
-        $state='help';$due=$now+600;$expires=$now+$cfg['ttl'];$result['saved']=true;
+        $state='help';$due=$now+600;$expires=$prior==='help'?(int)$r['expires']:$now+$cfg['ttl'];ensure($expires>$now,409);$result['saved']=true;
     }elseif($op==='cancel'){
+        sql("DELETE FROM consent_events WHERE site=? AND id=? AND purpose='help'",$site,$id);
         $state='cancelled';$a=['revoked'=>$now];$expires=$now+max(600,$cfg['ttl']);$result['cancelled']=true;
     }else{
         $warnings=[];$state='full';
         if($op==='submit'){
             $a['name']=limited($p['name']??'');ensure($a['name']!=='');
+            if(preg_match('/^ТЕСТ SECRETUM · НЕ ОБРАБАТЫВАТЬ · S[0-9A-Z-]{6,24}$/uD',$a['name']))$test=1;
+            sql("DELETE FROM consent_events WHERE site=? AND id=? AND purpose='help'",$site,$id);
+            auditConsent($site,$id,$kind,$cfg,'submit',$now);
             $a['comment']=limited($p['comment']??'',6000);
             if($kind==='access')$a['section']=limited($p['section']??'Кабинет партнёра',150);
             foreach(['source','medium','campaign','term','content'] as $k){
@@ -196,8 +220,8 @@ function acceptRequest($site,$owner,$cfg,$p,$file=null):array{
         $a['warnings']=$warnings;
         $result=['accepted'=>true,'warnings'=>$warnings];
     }
-    sql("INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,'',?)
-       ON CONFLICT(site,id) DO UPDATE SET seq=MAX(seq,excluded.seq),state=excluded.state,data=excluded.data,updated=excluded.updated,due=excluded.due,expires=excluded.expires",
+    sql("INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,'',?,0,0)
+       ON CONFLICT(site,id) DO UPDATE SET test=MAX(test,excluded.test),seq=MAX(seq,excluded.seq),state=excluded.state,data=excluded.data,updated=excluded.updated,due=excluded.due,expires=excluded.expires",
        $site,$id,$owner,$kind,$seq,$state,j($a),$now,$now,$due,$expires,$test);
     $uncertain=sql('SELECT uncertain FROM jobs WHERE site=? AND id=?',$site,$id)->fetchColumn();
     if($state==='cancelled'&&empty($r['crm'])&&!$uncertain)sql('DELETE FROM jobs WHERE site=? AND id=?',$site,$id);
@@ -234,12 +258,13 @@ function titleFor($r,$a){
         'video'=>'Запрос видео','access'=>'Доступ в кабинет',
         'project'=>isset($a['egger'])?'Проект EGGER':'Расчёт проекта',
         default=>empty($a['photoId'])?'Расчёт стоимости':'Расчёт по фото '.$a['photoId']};
+    if($r['test']&&str_starts_with($a['name']??'','ТЕСТ SECRETUM · НЕ ОБРАБАТЫВАТЬ · S'))$prefix=$a['name'].' · '.substr($prefix,strlen('TEST · '));
     return $prefix.($r['state']==='help'?'Нужна помощь с заявкой':$topic);
 }
 function notes($r,$a){
-    if($r['state']==='cancelled')return 'Просьба отозвана, не связываться по ней';
+    if($r['state']==='cancelled')return match($a['reason']??''){ 'elapsed'=>'Срок просьбы истёк, не связываться по ней','attempt'=>'Попытка связи учтена, повторно не связываться',default=>'Просьба отозвана, не связываться по ней'};
     $lines=[$r['site'].' · '.titleFor($r,$a)];
-    if($r['state']==='help')$lines[]='Клиент попросил связаться, если не закончит заявку';
+    if($r['state']==='help')$lines[]='Клиент попросил связаться, если не закончит заявку. Только одна попытка. После неё отметьте в таймлайне #связались.';
     $lines[]='Канал — '.CHANNELS[$a['channel']];
     if($r['kind']==='video'&&$a['channel']==='phone')$lines[]='При звонке уточнить способ передачи видео';
     foreach(['section'=>'Раздел','photoId'=>'Фото','finish'=>'Отделка','link'=>'Проект','comment'=>'Комментарий'] as $k=>$label)if(!empty($a[$k]))$lines[]=$label.' — '.asText($a[$k]);
@@ -293,7 +318,7 @@ function dispatch($site,$id):void{
         if(!$lead){
             if($state==='help'){
                 $c=settings($site,(bool)$r['test']);
-                if(!$c['assist']||empty($a['consent'])||empty($a['help'])||$c['rev']!==$a['rev']||$c['helpRev']!==$a['helpRev']||$r['expires']<$now){manual($site,$id,'assist_off');return;}
+                if(!$c['assist']||empty($a['consent'])||empty($a['help'])||empty($a['helpConsent'])||$c['helpRev']!==$a['helpRev']||$r['expires']<$now){manual($site,$id,'assist_off');return;}
             }
             $source=sourceId();
             $lead=findLead($r);
@@ -316,7 +341,21 @@ function dispatch($site,$id):void{
         }
         $item=receipt($lead);
         if(($item['originId']??'')!==$id||($item['originatorId']??'')!==SYSTEM){manual($site,$id,'identity');return;}
+        if($state==='help'&&empty($r['help_field'])){
+            foreach($item['fm']??[] as $fm)if($fm['typeId']==='PHONE'&&numberOf($fm['value'])===$a['phone']&&!empty($fm['id'])){
+                sql("UPDATE requests SET help_field=? WHERE site=? AND id=?",(int)$fm['id'],$site,$id);break;
+            }
+        }
         if($state==='cancelled'){
+            if($r['help_field']){
+                $changes=['fm'=>fmChanges([],[],(int)$r['help_field'])];
+                if(str_contains($item['comments']??'','Клиент попросил связаться')&&str_contains($item['comments'],'#связались.')){
+                    $changes['comments']=trim(preg_replace('/Клиент попросил связаться.*?#связались\.(?:<br\s*\/?>|\s)*Канал — (Телефон|Telegram|MAX)/us',notes($r,$a),$item['comments']));
+                }
+                crm('crm.item.update',['entityTypeId'=>1,'id'=>$lead,'fields'=>$changes]);
+                foreach(receipt($lead)['fm']??[] as $x)if((int)$x['id']===(int)$r['help_field']&&!empty($x['value']))throw new CrmFail('cleanup');
+                sql("UPDATE requests SET help_field=0 WHERE site=? AND id=?",$site,$id);
+            }
             if($remote!==$digest)appendNote($lead,'S-'.substr($id,0,10).'-'.$digest,notes($r,$a));
         }else{
             if(in_array($item['stageId']??'',['CONVERTED','JUNK','UC_6FP435','UC_1IJV7R','UC_2FKFOZ'],true)||in_array($item['stageSemanticId']??'',['S','F'],true)){
@@ -333,7 +372,14 @@ function dispatch($site,$id):void{
                     foreach($existing as $x)if($entry['typeId']===($x['typeId']??'')&&$entry['value']===$x['value'])$found=true;
                     if(!$found)$add[]=$entry;
                 }
-                if($add)$update['fm']=array_merge(array_map(fn($x)=>array_intersect_key($x,array_flip(['id','typeId','valueType','value'])),$existing),$add);
+                $remove=0;
+                if($r['help_field']&&$state==='full'){
+                    foreach($existing as $x)if((int)$x['id']===(int)$r['help_field']&&numberOf($x['value'])!==$a['phone'])$remove=$r['help_field'];
+                    if(str_contains($item['comments']??'','Клиент попросил связаться')&&str_contains($item['comments'],'#связались.')){
+                        $update['comments']=trim(preg_replace('/Клиент попросил связаться.*?#связались\.(?:<br\s*\/?>|\s)*Канал — (Телефон|Telegram|MAX)/us','Полная заявка принята. Данные в таймлайне.',$item['comments']));
+                    }
+                }
+                if($add||$remove)$update['fm']=fmChanges($existing,$add,$remove);
                 foreach($fields as $k=>$v)if(str_starts_with($k,'utm')&&empty($item[$k]))$update[$k]=$v;
                 // Do not write to managers' free text, stage, responsible employee or source.
                 if($update)crm('crm.item.update',['entityTypeId'=>1,'id'=>$lead,'fields'=>$update]);
@@ -343,7 +389,7 @@ function dispatch($site,$id):void{
                 }
             }
         }
-        sql('UPDATE requests SET remote=? WHERE site=? AND id=?',$digest,$site,$id);
+        sql("UPDATE requests SET remote=?,help_field=CASE WHEN state='full' THEN 0 ELSE help_field END WHERE site=? AND id=?",$digest,$site,$id);
         foreach(sql('SELECT hash,name,bytes FROM files WHERE site=? AND id=? AND sent=0',$site,$id)->fetchAll() as $file){
             $fid=appendNote($lead,'F-'.substr($file['hash'],0,24),'Файл проекта · '.asText($file['name']),[[$file['name'],base64_encode($file['bytes'])]]);
             $c=crm('crm.timeline.comment.get',['id'=>$fid]);
@@ -365,14 +411,51 @@ function handle($site,$owner,$cfg,$payload,$file=null):array{
         return $answer+['ok'=>true];
     });
 }
+
+function fmChanges($old,$add,$removeId=0):object{
+    $out=[];if($removeId)$out[(string)$removeId]=['typeId'=>'PHONE','value'=>''];
+    foreach($add as $i=>$entry)$out['n'.$i]=$entry;
+    return (object)$out;
+}
+function checkHelpAttempt($r):bool{
+    if(!$r['crm'])return false;
+    $activities=crm('crm.activity.list',['filter'=>['OWNER_TYPE_ID'=>1,'OWNER_ID'=>(int)$r['crm'],'DIRECTION'=>2,'COMPLETED'=>'Y'],
+        'select'=>['ID','TYPE_ID','DIRECTION','COMPLETED'],'order'=>['ID'=>'DESC']]);
+    foreach($activities as $entry)if((int)$entry['DIRECTION']===2&&$entry['COMPLETED']==='Y')return true;
+    $comments=crm('crm.timeline.comment.list',['filter'=>['ENTITY_ID'=>(int)$r['crm'],'ENTITY_TYPE'=>'lead'],'select'=>['COMMENT','ID'],'order'=>['ID'=>'DESC']]);
+    foreach($comments as $comment)if(mb_stripos($comment['COMMENT']??'','#связались')!==false)return true;
+    return false;
+}
+function expireHelp($r,$why,$time){
+    $site=$r['site'];$id=$r['id'];$state=$r['crm']?'cancelled':'expired';
+    atom(function()use($site,$id,$time,$why,$state){
+        sql("UPDATE requests SET state=?,data=?,expires=0,due=?,updated=? WHERE site=? AND id=? AND state='help'",$state,$state==='expired'?'{}':j(['reason'=>$why]),$time,$time,$site,$id);
+        sql("DELETE FROM consent_events WHERE site=? AND id=? AND purpose='help'",$site,$id);
+        if($state==='cancelled')schedule($site,$id,$time);
+        else sql('DELETE FROM jobs WHERE site=? AND id=? AND uncertain=0',$site,$id);
+    });
+}
+function expireOrAttempt($now){
+    foreach(sql("SELECT * FROM requests WHERE state='help' AND (expires<=? OR crm IS NOT NULL) ORDER BY checked_at LIMIT 30",$now)->fetchAll() as $r){
+        try{
+            if($r['expires']<=$now)expireHelp($r,'elapsed',$now);
+            elseif($r['checked_at']<$now-50){
+                if(checkHelpAttempt($r))expireHelp($r,'attempt',$now);
+                sql("UPDATE requests SET checked_at=? WHERE site=? AND id=?",$now,$r['site'],$r['id']);
+            }
+        }catch(Throwable $e){saveJson(HOME.'/assistance-review.json',['at'=>$now,'id'=>$r['id'],'cause'=>'contact_check']);}
+    }
+}
+
 function sweep():void{
     $now=nowS();
     locked(function()use($now){
         sql('DELETE FROM limits WHERE period<?',$now-7200);
+        expireOrAttempt($now);
         // Keep only an opaque tombstone to reject old requests. Expire phone, consent, session and contact data.
-        $expired=sql("SELECT site,id FROM requests WHERE expires>0 AND expires<=? AND state IN ('cancelled','help')",$now)->fetchAll();
+        $expired=sql("SELECT site,id FROM requests WHERE expires>0 AND expires<=? AND state='cancelled' AND NOT EXISTS (SELECT 1 FROM jobs WHERE jobs.site=requests.site AND jobs.id=requests.id)",$now)->fetchAll();
         foreach($expired as $x)atom(function()use($x){
-            sql("UPDATE requests SET data='{}',state='expired',owner='',expires=0 WHERE site=? AND id=?",$x['site'],$x['id']);
+            sql("UPDATE requests SET data='{}',state='expired',expires=0 WHERE site=? AND id=?",$x['site'],$x['id']);
             manual($x['site'],$x['id'],'expired');
         });
         sql("DELETE FROM requests WHERE state='expired' AND updated<? AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.site=requests.site AND jobs.id=requests.id)",$now-172800);
@@ -404,11 +487,7 @@ function serveLead(string $site):never{
         }else $origin='http://'.$_SERVER['HTTP_HOST'];
         $method=$_SERVER['REQUEST_METHOD'];
         ensure(in_array($method,['GET','POST'],true),405);
-        $qa=false;
-        if(isset($_SERVER['HTTP_X_CONTROL'])&&is_file(HOME.'/control.hash')&&time()-filemtime(HOME.'/control.hash')<900){
-            $qa=hash_equals(trim(file_get_contents(HOME.'/control.hash')),hash('sha256',$_SERVER['HTTP_X_CONTROL']));
-        }
-        $cfg=settings($site,$qa);
+        $cfg=settings($site);
         if(!$cfg['active'])answerJSON(['ok'=>false,'active'=>false],$method==='GET'?200:403);
         $salt=trim(file_get_contents(HOME.'/salt.key'));ensure(strlen($salt)===64,503);
         $cookie=LAB?'scLab':'__Host-scForm';
@@ -420,7 +499,7 @@ function serveLead(string $site):never{
         $owner=hash_hmac('sha256',$site.$nonce,$salt);
         $token=hash_hmac('sha256',$owner.'request',$salt);
         if($method==='GET'){
-            $info=array_intersect_key($cfg,array_flip(['active','policy','consent','assist','rev','helpRev','max']));
+            $info=array_intersect_key($cfg,array_flip(['active','policy','consent','assist','rev','revs','policyRev','helpRev','access','seller','video','max']));
             answerJSON($info+['ok'=>true,'token'=>$token]);
         }
         ensure(($_SERVER['HTTP_ORIGIN']??'')===$origin&&($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')==='same-origin'&&hash_equals($token,$_SERVER['HTTP_X_SECRETUM']??''),403);
@@ -454,6 +533,9 @@ function schema():array{
         $id=array_search($name,$sources,true);
         if($id!==false&&$id!=='WEBFORM'){$source=$id;break;}
     }
+    if(!$source)foreach(['Сайт компании','Интернет','Интернет-сайт','Другое','Прочее','Другой','Другой источник'] as $name){
+        $id=array_search($name,$sources,true); if($id!==false&&$id!=='WEBFORM'){$source=$id;break;}
+    }
     if(is_file(HOME.'/source.txt')){
         $choice=trim(file_get_contents(HOME.'/source.txt'));
         if(isset($sources[$choice])&&!in_array($sources[$choice],['DMP - лиды','Генератор продаж','DMP- панели','CRM-форма'],true)&&$choice!=='WEBFORM')$source=$choice;
@@ -481,19 +563,50 @@ function installRoutes():array{
     }
     return $out;
 }
+
+function verifyControls(){
+    $out=['mode'=>'check','at'=>gmdate('c'),'cards'=>[]];
+    $recent=sql("SELECT * FROM requests WHERE state='full' AND crm IS NOT NULL AND test=1 AND updated>? ORDER BY updated DESC LIMIT 12",nowS()-86400)->fetchAll();
+    foreach($recent as $r){
+        $a=json_decode($r['data'],true);
+        if(!preg_match('/^ТЕСТ SECRETUM · НЕ ОБРАБАТЫВАТЬ · (S[0-9A-Z-]{6,24})$/uD',$a['name']??'',$m))continue;
+        $key=$m[1];$previous=readJson(HOME.'/control.json')['cards'][$key]??null;
+        if(!empty($previous['validated'])&&$r['updated']<nowS()-600){$out['cards'][$key]=$previous;continue;}
+        try{
+            $item=receipt($r['crm']);$expected=fieldsFor($r,$a,sourceId());
+            $n=crm('crm.item.list',['entityTypeId'=>1,'select'=>['id'],'filter'=>['=originatorId'=>SYSTEM,'=originId'=>$r['id']]]);
+            $files=sql('SELECT count(*) FROM files WHERE site=? AND id=? AND sent>0',$r['site'],$r['id'])->fetchColumn();
+            $phone=false;$mail=empty($a['email']);
+            foreach($item['fm']??[] as $fm){
+                if($fm['typeId']==='PHONE'&&numberOf($fm['value'])===$a['phone'])$phone=true;
+                if($fm['typeId']==='EMAIL'&&$fm['value']===($a['email']??null))$mail=true;
+            }
+            $check=['id'=>(int)$item['id'],'typed'=>$r['kind'],'channel'=>$a['channel'],'owner'=>(int)$item['assignedById'],
+                'stage'=>$item['stageId'],'source'=>$item['sourceId'],'count'=>count($n['items']),'files'=>(int)$files,
+                'test'=>str_contains($item['title'],$key),'name'=>($item['name']??'')===$a['name'],'phone'=>$phone,'email'=>$mail,
+                'origin'=>$item['originId']===$r['id'],'site'=>str_contains($item['comments']??'',$r['site']),
+                'details'=>str_contains($item['comments']??'',CHANNELS[$a['channel']]),'noForm'=>empty($item['webformId'])];
+            $check['validated']=!in_array(false,$check,true)&&$check['count']===1&&$check['stage']===START_STAGE&&$check['owner']===OWNER&&$check['source']===$expected['sourceId'];
+            $out['cards'][$key]=$check;
+        }catch(Throwable){$out['cards'][$key]=['id'=>$r['crm'],'validated'=>false];}
+    }
+    saveJson(HOME.'/control.json',$out);
+}
+
 function worker():void{
     $lock=fopen(HOME.'/runner.lock','c+');if(!flock($lock,LOCK_EX|LOCK_NB))return;
     $result=['mode'=>'worker','utc'=>gmdate('c')];
     try{
         if(!file_exists(HOME.'/salt.key'))file_put_contents(HOME.'/salt.key',bin2hex(random_bytes(32)),LOCK_EX);
         db();
+        if(!is_file(HOME.'/config.json'))saveJson(HOME.'/config.json',['formsEnabled'=>true,'assistEnabled'=>true,'helpSeconds'=>259200,'approved'=>null,'notificationNumber'=>null,'notificationDate'=>null,'exemption'=>null]);
         if(!LAB){
             $result['routes']=installRoutes();
             if(!is_file(HOME.'/schema.json')||(is_file(HOME.'/source.txt')&&filemtime(HOME.'/source.txt')>filemtime(HOME.'/schema.json')))saveJson(HOME.'/schema.json',schema());
             $schema=readJson(HOME.'/schema.json');$result['source']=$schema['source'];$result['checked']=$schema['checked'];
         }
         foreach(SITES as $site=>$forms){$cfg=settings($site);$result['gates'][$site]=[$cfg['active'],(bool)$cfg['assist']];}
-        sweep();$result['summary']=queueReport();
+        sweep();$result['summary']=queueReport();if(!LAB)verifyControls();
     }catch(Throwable $e){$result['error']=$e instanceof CrmFail?$e->getMessage():get_class($e);}
     saveJson(HOME.'/status.json',$result);
 }

@@ -1,0 +1,38 @@
+name: REG.RU release
+on:
+  push:
+    branches: [reg-retail, reg-pro]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reg-ru-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the exact revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Check target, static files and release manifest
+        run: |
+          python3 -B - <<'PY'
+          import os, re
+          from pathlib import Path
+          pro = os.environ["GITHUB_REF_NAME"] == "reg-pro"
+          root = Path("public")
+          if not (root/"index.html").is_file() or pro != (root/"model.html").is_file():
+              raise SystemExit("Incorrect release for this branch")
+          allowed = set("html css js mjs json svg png jpg jpeg gif webp avif ico mp4 webm vtt txt woff woff2 ttf otf pdf xml mp3".split())
+          for p in root.rglob("*"):
+              if p.is_symlink() or any(not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", s) for s in p.relative_to(root).parts):
+                  raise SystemExit(f"Unsafe static path: {p}")
+              if not p.is_dir() and (not p.is_file() or p.suffix[1:].lower() not in allowed or p.stat().st_size >= 100_000_000):
+                  raise SystemExit(f"Unexpected asset: {p}")
+          PY
+          python3 -B verify_release.py

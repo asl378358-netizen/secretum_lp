@@ -24,9 +24,15 @@ function phone(raw) {
   if(/^8\d{10}$/.test(n))return '+7'+n.slice(1);
   return /^7\d{10}$/.test(n)?'+'+n:n;
 }
-const campaign={};
-for(const [k,v] of new URLSearchParams(location.search))
-  if(/^utm_(source|medium|campaign|content|term)$/.test(k)&&/^[\p{L}\d._~-]{1,72}$/u.test(v)&&!/\d{7}/.test(v))campaign[k]=v;
+window.secretumClaim=async id=>{
+  const c=await config;
+  const r=await fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000),
+    headers:{'X-Secretum':c.token,'Content-Type':'application/json'},body:JSON.stringify({op:'claim',id})});
+  if(!r.ok)throw Error('claim');
+  return r.json();
+};
+const campaign=window.SecretumBuild.campaign;
+const entry=window.SecretumBuild.entry;
 function mount(form,kind,options={}) {
   if (form._lead) return form._lead;
   const field=k=>form.elements.namedItem(k);
@@ -44,7 +50,7 @@ function mount(form,kind,options={}) {
   let attached=new Set(),pending=false,chosen=false;
   const docKey=kind==='access'||kind==='video'?kind:'consent';
   const newRequest=action('Новая заявка',()=>reset(''));
-  form.noValidate=true;form.classList.add('lead-form');form.append(trap);
+  form.noValidate=true;form.classList.add('lead-form','ym-hide-content');form.dataset.ymPrivate='';form.append(trap);
   consentBox.append(docs);consentBox.querySelector('label').textContent='Даю согласие на обработку персональных данных '+({access:'для запроса доступа к материалам партнёра',video:'для получения видео',retail:'для расчёта стоимости',project:'для расчёта стоимости'})[kind]+'.';send.disabled=true;
   help.type='checkbox';help.name='help';label.append(help,'Свяжитесь со мной, если я не закончу заявку');
   helpMsg.setAttribute('role','status');aid.append(details,label,helpLabel);aid.hidden=retryCancel.hidden=newRequest.hidden=true;
@@ -55,43 +61,10 @@ function mount(form,kind,options={}) {
     input.addEventListener('input',()=>error(input,''));
   }
   function error(input,text){notice(errors.get(input),text);input.setAttribute('aria-invalid',String(!!text));}
-  const proof=kind==='access'?form.querySelector('#partner-error'):null;
-  let portfolio='',proofNote='';
-  function readProof(){
-    portfolio='';
-    if(!proof)return true;
-    const comment=field('comment'),input=field('files'),file=input.files[0];
-    const raw=comment.value.trim();
-    proofNote=raw;
-    const tokens=raw.split(/\s+/);
-    for(const word of tokens){
-      const token=word.replace(/^[«(<]+|[»>,.;!]+$/gu,'');
-      if(!/^(?:https?:\/\/|(?:[\p{L}0-9-]+\.)+[\p{L}]{2,}(?:[/?#]|$))/iu.test(token))continue;
-      try{
-        const u=new URL(/^https?:\/\//i.test(token)?token:'https://'+token);
-        if(!u.hostname.includes('.')||u.username||u.password||u.href.length>2048||!/^https?:$/.test(u.protocol))continue;
-        portfolio=u.href;
-        proofNote=raw.replace(word,'').trim().replace(/[:—–-]\s*$/u,'').trim();
-        break;
-      }catch{}
-    }
-    const fail=(target,msg)=>{
-      notice(proof,msg);target.setAttribute('aria-invalid','true');
-      target.focus({preventScroll:true});proof.scrollIntoView({block:'center'});return false;
-    };
-    if(file&&(!file.size||file.size>cfg.max))return fail(input,'Выберите непустой файл до 2 МБ или укажите ссылку на портфолио.');
-    if(file&&!/\.(?:pdf|jpe?g|png|webp|docx|pptx)$/i.test(file.name))return fail(input,'Этот формат не поддерживается. Замените файл или уберите его и добавьте ссылку.');
-    notice(proof,'');return true;
-  }
-  if(proof)for(const input of [field('comment'),field('files')]){
-    for(const event of ['change','input'])input.addEventListener(event,()=>{
-      notice(proof,'');input.removeAttribute('aria-invalid');
-    });
-  }
   function validate(){
     const checks=[[name,name.value.trim(),'Укажите имя.'],[channel,['phone','telegram','max'].includes(channel.value),'Выберите способ связи.'],[tel,phone(tel.value),'Проверьте номер с кодом страны или города.'],[consent,consent.checked,'Для отправки нужно согласие.']];
     let bad=null;for(const [el,ok,msg] of checks){error(el,ok?'':msg);if(!ok) bad??=el;}
-    if(bad){bad.focus();bad.scrollIntoView({block:'center'});}return !bad&&readProof();
+    if(bad){bad.focus();bad.scrollIntoView({block:'center'});}return !bad;
   }
   function docLink(parent,path,text){
     const href=new URL(path,location.origin);if(href.origin!==location.origin)return;
@@ -101,6 +74,15 @@ function mount(form,kind,options={}) {
   config.then(c=>{
     cfg=c;
     if(!cfg.active){notice(note,offline);consent.disabled=true;return;}
+    const previous=c.resume?.[kind];
+    if(previous){
+      id=previous.id;rev=previous.seq;
+      if(previous.state==='help'){
+        pendingCancel=true;
+        retryCancel.textContent='Отозвать просьбу';
+        notice(helpMsg,'Просьба о помощи уже сохранена. Можно отозвать её или завершить заявку.');
+      }
+    }
     docLink(docs,c.policy,'Политика');docLink(docs,c[docKey],'Текст согласия');
     if(c.assist)docLink(details,c.assist,'Текст согласия на помощь');
     notice(note,'');send.disabled=false;refresh();
@@ -128,7 +110,7 @@ function mount(form,kind,options={}) {
     else {body=JSON.stringify(payload);headers['Content-Type']='application/json';}
     const res=await fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(file?60000:28000),headers,body});
     const result=await res.json();
-    if(!res.ok||result?.ok!==true||result.error)throw Object.assign(new Error('receipt'),{status:res.status});
+    if(!res.ok||result?.ok!==true||result.error)throw new Error('receipt');
     return result;
   }
   function stopBeat(){clearTimeout(keepalive);keepalive=0;}
@@ -138,7 +120,7 @@ function mount(form,kind,options={}) {
     activeNumber='';const current=id;pendingCancel=false;refresh();
     notice(helpMsg,'Отменяем просьбу…');
     const req=post({op:'cancel'}),version=rev;
-    req.then(r=>{if(!r.cancelled)throw Error();if(id===current&&version===rev)notice(helpMsg,'Просьба отозвана.');})
+    req.then(r=>{if(!r.cancelled)throw Error();if(id===current&&version===rev){notice(helpMsg,'Просьба отозвана.');retryCancel.textContent='Повторить отмену';}})
       .catch(()=>{if(id===current&&version===rev){pendingCancel=true;refresh();notice(helpMsg,'Отмена не подтверждена. Повторите отмену или отправьте заявку.');}});
   }
   function remember(){
@@ -191,47 +173,48 @@ function mount(form,kind,options={}) {
     busy=true;send.disabled=newRequest.disabled=true;stopBeat();api?.beginSubmit();notice(status,'Сохраняем…');
     const first=!pending,selection=files(), selected=extra();
     const optional={...selected,link:field('link')?.value||'',email:field('email')?.value||''};
-    const payload=pending?{op:'amend',...optional}:{op:'submit',...optional,name:name.value.trim(),phone:tel.value.trim(),channel:channel.value,comment:field('comment')?.value||'',consent:true,utm:campaign};
+    const payload=pending?{op:'amend',...optional}:{op:'submit',...optional,name:name.value.trim(),phone:tel.value.trim(),channel:channel.value,comment:field('comment')?.value||'',consent:true,utm:campaign,entry,topic:form.dataset.topic};
     const controls=[...form.elements].filter(el=>!el.disabled);controls.forEach(el=>el.disabled=true);
-    let ok=false;
+    let ok=false,queued=false;
     try {
-      if(kind==='access'&&first)await window.secretumPrepare?.(id);
-      if(proof){
-        payload.portfolio=portfolio;
-        payload.comment=proofNote;
-        payload.proofFile=selection.length>0;
-        if(selection.length)notice(status,'Сохраняем запрос и файл…');
-      }
-      const result=await post(payload,proof?selection[0]:undefined);
+      if(kind==='access'&&first)await window.secretumPrepare(id);
+      const result=await post(pending&&kind==='access'?{...payload,op:'submit'}:payload);
       if(result.accepted!==true)throw Error('not confirmed');
+      queued=result.queued===true;
       ok=true;pending=finished=true;api?.accepted();activeNumber='';pendingCancel=false;help.checked=helpConsent.checked=false;notice(helpMsg,'');refresh();
-      const issues=[...(result.warnings||[])];notice(status,'Заявка принята.'+(!proof&&selection.length?' Прикрепляем файлы…':''));
-      for(const file of (proof?[]:selection)) {
+      const issues=[...(result.warnings||[])];notice(status,(queued?'Заявка в очереди.':'Заявка принята.')+(selection.length?' Прикрепляем файлы…':''));
+      for(const file of selection) {
         if(attached.has(file))continue;
-        if(!file.size||file.size>cfg.max){issues.push(file.name+' — пустой файл или превышен лимит '+Math.floor(cfg.max/1024)+' КБ.');continue;}
-        try { const r=await post({op:'file'},file); if(!r.attached)throw Error();attached.add(file); }
-        catch{issues.push(file.name+' — не прикреплён. Проверьте формат и размер.');}
+        if(!file.size||file.size>cfg.max){issues.push(file.name+' · пустой файл или превышен лимит '+Math.floor(cfg.max/1024)+' КБ.');continue;}
+        try { const r=await post({op:'file'},file); if(!r.attached)throw Error();queued=r.queued===true;attached.add(file); }
+        catch{issues.push(file.name+' · не прикреплён. Проверьте формат и размер.');}
       }
-      if(first){
-        const full=attached.size>0||(!!optional.link.trim()&&!issues.some(m=>m.startsWith('Ссылка')));
-        const goal={retail:'quote_retail',project:full?'quote_project':'quote_short',video:'video_request',access:'partner_request'}[kind];
+      if(queued){
+        notice(status,'Заявка сохранена и ожидает передачи менеджеру. Проверяем доставку…');
+        for(const ms of [1500,3500,7000]){
+          await new Promise(resolve=>setTimeout(resolve,ms));
+          try{if((await post({op:'receipt'})).verified){queued=false;break;}}catch{}
+        }
+        if(queued){
+          notice(status,'Заявка сохранена в очереди. Передача менеджеру пока не подтверждена. Повторно заполнять форму не нужно. '+issues.join(' '));
+          send.textContent='Проверить отправку';return;
+        }
+      }
+      const full=attached.size>0||(!!optional.link.trim()&&!issues.some(m=>m.startsWith('Ссылка')))||!!selected.photoId;
+      if(!issues.length||full||kind==='access'){
+        const goal=kind==='access'?'partner_request':form.dataset.topic==='cooperation'?'cooperation_request':full?'quote_project':'quote_short';
         window.secretumEvent?.(goal,goalKey);
       }
-      if(kind==='access'&&first&&options.accepted){
-        options.accepted(id);return;
+      if(kind==='access'&&options.accepted){
+        const sentId=id;reset('');options.accepted(sentId);return;
       }
-      if(issues.length){
+      if(issues.length&&kind!=='access'){
         notice(status,'Заявка принята. '+issues.join(' ')+' Исправьте или уберите вложение и повторите без новой заявки.');
         newRequest.hidden=false;send.textContent='Повторить прикрепление';
       }else reset('Заявка принята.'+(selection.length?' Файлы сохранены.':''));
-    } catch (err) {
+    } catch {
       api?.submitFailed();
-      if(proof&&[413,422].includes(err.status)){
-        notice(status,'');
-        notice(proof,selection.length?'Файл не принят. Проверьте формат и размер до 2 МБ, замените файл или укажите ссылку.':'Проверьте ссылку на портфолио или прикрепите файл.');
-        proof.scrollIntoView({block:'center'});return;
-      }
-      notice(status,pending?'Заявка принята. Не удалось обновить вложения. Повторите прикрепление.':'Приём не подтверждён. Данные остались в форме. Повторите отправку.');
+      notice(status,pending?'Заявка сохранена. Не удалось обновить вложения. Повторите прикрепление.':'Приём не подтверждён. Данные остались в форме. Повторите отправку.');
     } finally {
       controls.forEach(el=>el.disabled=false);busy=false;send.disabled=newRequest.disabled=false;
       if(pending)for(const el of [...Object.values(required),field('comment')])if(el)el.disabled=true;
@@ -243,3 +226,4 @@ function mount(form,kind,options={}) {
 }
 window.SecretumLead={mount};
 })();
+

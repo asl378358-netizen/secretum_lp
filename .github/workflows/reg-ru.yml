@@ -1,7 +1,7 @@
 name: REG.RU release
 on:
   push:
-    branches: [reg-retail, reg-pro]
+    branches: [reg-build]
 
 permissions:
   contents: read
@@ -24,9 +24,9 @@ jobs:
           python3 -B - <<'PY'
           import os, re
           from pathlib import Path
-          pro = os.environ["GITHUB_REF_NAME"] == "reg-pro"
+          build = os.environ["GITHUB_REF_NAME"] == "reg-build"
           root = Path("public")
-          if not (root/"index.html").is_file() or pro != (root/"model.html").is_file():
+          if not (root/"index.html").is_file() or build != (root/"model.html").is_file():
               raise SystemExit("Incorrect release for this branch")
           allowed = set("html css js mjs json svg png jpg jpeg gif webp avif ico mp4 webm vtt txt woff woff2 ttf otf pdf xml mp3".split())
           for p in root.rglob("*"):

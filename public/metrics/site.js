@@ -13,8 +13,8 @@
     } catch {return false;}
   })();
   const pref=viewer?'secretum-map-viewer-v1':'secretum-metrics-v3';
-  const version='2026-12-15.2.707b38afbf90bd57a3dcd04114f1693e7b568474cd7c219d6d2a6895e2c52bf4';
-  const publicPage=(window.top===window||viewer) && ['secretum.top','pro.secretum.top'].includes(location.hostname)
+  const version='2026-12-16.build1.2321ae305b61240a255450584be6d1de76d8a8e649fb39aca7173410cd141a67';
+  const publicPage=(window.top===window||viewer) && ['build.secretum.top'].includes(location.hostname)
     && location.protocol==='https:' && ['/', '/index.html'].includes(location.pathname);
   let privateView=false, started=false, stopped=false, resume=false, choice, expires;
   const opaque=()=>crypto.randomUUID().replace(/-/g,'');
@@ -44,7 +44,7 @@
     for(const entry of document.cookie.split(';')){
       const name=entry.trim().split('=')[0];
       if(!/^(_ym_|_ym$|yabs-sid$|_yasc$|yandexuid$)/.test(name))continue;
-      for(const domain of ['', ';Domain='+location.hostname,';Domain=secretum.top']){
+      for(const domain of ['', ';Domain='+location.hostname]){
         document.cookie=name+'=;Max-Age=0;Path=/;SameSite=Lax;Secure'+domain;
       }
     }
@@ -95,15 +95,14 @@
     if(choice)apply();else show();
     window.addEventListener('storage',e=>{if(e.key!==pref&&e.key!==null)return;choice=read();apply();panel.hidden=!!choice;});
     window.addEventListener('pageshow',e=>{if(e.persisted){choice=read();apply();panel.hidden=!!choice;}});
-    let egger=false;
     const visited=new WeakSet();
     root.addEventListener('click',e=>{
       if(!e.isTrusted)return;
-      if(e.target.closest('[data-partner=login]'))window.secretumPrivate();
+      if(e.target.closest('[data-login]'))window.secretumPrivate();
       if(e.target.closest('a[href^="tel:"]'))fire('phone_click');
-      if(!egger&&e.target.closest('#studio')&&!e.target.closest('[data-close],.sclose')){egger=true;fire('egger_start');}
+      const doc=e.target.closest('.doclinks a');
+      if(doc)fire(doc.hasAttribute('download')?'pdf_download':'table_open');
     },true);
-    root.addEventListener('input',e=>{if(e.isTrusted&&!egger&&e.target.closest('#studio')){egger=true;fire('egger_start');}},true);
     root.addEventListener('playing',e=>{
       const v=e.target;
       if(v.tagName!=='VIDEO'||v.autoplay||visited.has(v)||!e.isTrusted)return;

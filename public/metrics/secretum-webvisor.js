@@ -3,7 +3,7 @@
 (function(w,d){
   'use strict';
   if(w.SecretumMetrics)return;
-  const counters=new Map([['secretum.top',115106456],['pro.secretum.top',115106457],['www.secretum.top',115106456]]);
+  const counters=new Map([['build.secretum.top',115134228]]);
   const id=counters.get(w.location.hostname);
   if(!id)return;
   let state='idle', ownTag, stub;

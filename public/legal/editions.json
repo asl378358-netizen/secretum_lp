@@ -1,39 +1,34 @@
 {
   "files": {
     "access": {
+      "version": "build1",
       "date": "2026-12-16",
-      "sha256": "703387778041d2b8ba6fb56a591a352be5ab406702081a41c71c01ba64694203",
-      "version": "3"
+      "sha256": "9fec2ad6fd9695ee5fe9b60c5a792b2660d9d1b3082c906bdb364524b43ad2bb"
     },
     "analytics": {
-      "date": "2026-12-15",
-      "sha256": "707b38afbf90bd57a3dcd04114f1693e7b568474cd7c219d6d2a6895e2c52bf4",
-      "version": "2"
+      "version": "build1",
+      "date": "2026-12-16",
+      "sha256": "2321ae305b61240a255450584be6d1de76d8a8e649fb39aca7173410cd141a67"
     },
     "consent": {
-      "date": "2026-12-15",
-      "sha256": "392aac2f084c32383d6cc992c80920af287dbcbad696a2685f541179ad81a696",
-      "version": "2"
+      "version": "build1",
+      "date": "2026-12-16",
+      "sha256": "6b5c2cc5ef479bd5469359da7f071ad3c1bfd117041d47a115a627f48d4ae3a6"
     },
     "help": {
-      "date": "2026-12-15",
-      "sha256": "52018e7bc2a510add05d968ce559cf3f578cec71f091b8150799afcddc6847ea",
-      "version": "2"
+      "version": "build1",
+      "date": "2026-12-16",
+      "sha256": "54121103fd25ffc2ed2af3ba365e067eeb7c1c10695d980253840d4c65dd6aac"
     },
     "privacy": {
+      "version": "build1",
       "date": "2026-12-16",
-      "sha256": "890757deac2b8ffb9a408e50587af7eced2e7d642c8e3e28e55a583a77b5da45",
-      "version": "3"
+      "sha256": "bcfb2e2c297f5f70cfd5f4e6200b5d85e849c77fd3b2233db82950b4a9b48964"
     },
     "seller": {
-      "date": "2026-12-15",
-      "sha256": "f3f48902c7463c507c031d5b24d23a2cf4d8f77886772e642100021710ffd40a",
-      "version": "2"
-    },
-    "video": {
-      "date": "2026-12-15",
-      "sha256": "fed32fee67bc1ec523e29f868ce844d8a6505045458b61bb2ce9f4e191ff135b",
-      "version": "2"
+      "version": "build1",
+      "date": "2026-12-16",
+      "sha256": "beb2d8b0cffece6fa1bbd8e16dd56744ec7a701bc1fb92c17e1ec4a1a565ff87"
     }
   }
 }

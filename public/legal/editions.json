@@ -1,9 +1,9 @@
 {
   "files": {
     "access": {
-      "date": "2026-12-15",
-      "sha256": "90b6828c8994fc7621dbc0ab988802bc053c70ed406d1bfdbe9546b8a5301b0c",
-      "version": "2"
+      "date": "2026-12-16",
+      "sha256": "703387778041d2b8ba6fb56a591a352be5ab406702081a41c71c01ba64694203",
+      "version": "3"
     },
     "analytics": {
       "date": "2026-12-15",
@@ -21,9 +21,9 @@
       "version": "2"
     },
     "privacy": {
-      "date": "2026-12-15",
-      "sha256": "97688befedefa02ba8cdf733a40969b6a0b623740ed9a77ca9f39ac4c80ee6a4",
-      "version": "2"
+      "date": "2026-12-16",
+      "sha256": "890757deac2b8ffb9a408e50587af7eced2e7d642c8e3e28e55a583a77b5da45",
+      "version": "3"
     },
     "seller": {
       "date": "2026-12-15",

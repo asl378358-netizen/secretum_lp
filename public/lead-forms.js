@@ -8,7 +8,7 @@ const offline = 'Онлайн-приём пока закрыт. Чтобы об�
 const config = fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'})
   .then(async r=>{const c=await r.json();return r.ok && c.active===true && c.token && c.policy && c.consent && c.rev ? c : {};})
   .catch(()=>({}));
-const reminder = import('./lead-reminder.js').catch(()=>null);
+const reminder = import('./lead-reminder.js?v=48e045e54b01a987').catch(()=>null);
 function node(tag,text,cls) {
   const el=document.createElement(tag); if (text) el.textContent=text; if (cls) el.className=cls; if(['input','textarea'].includes(tag))el.classList.add('ym-disable-keys');if(['lead-error','lead-detail'].includes(cls))el.classList.add('ym-hide-content');return el;
 }

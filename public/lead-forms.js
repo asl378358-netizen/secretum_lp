@@ -162,6 +162,7 @@ function mount(form,kind,options={}) {
     const controls=[...form.elements].filter(el=>!el.disabled);controls.forEach(el=>el.disabled=true);
     let ok=false;
     try {
+      if(kind==='access'&&first)await window.secretumPrepare?.(id);
       const result=await post(payload);
       if(result.accepted!==true)throw Error('not confirmed');
       ok=true;pending=finished=true;api?.accepted();activeNumber='';pendingCancel=false;help.checked=helpConsent.checked=false;notice(helpMsg,'');refresh();
@@ -176,6 +177,9 @@ function mount(form,kind,options={}) {
         const full=attached.size>0||(!!optional.link.trim()&&!issues.some(m=>m.startsWith('Ссылка')));
         const goal={retail:'quote_retail',project:full?'quote_project':'quote_short',video:'video_request',access:'partner_request'}[kind];
         window.secretumEvent?.(goal,goalKey);
+      }
+      if(kind==='access'&&first&&options.accepted){
+        options.accepted(id);return;
       }
       if(issues.length){
         notice(status,'Заявка принята. '+issues.join(' ')+' Исправьте или уберите вложение и повторите без новой заявки.');

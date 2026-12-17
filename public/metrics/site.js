@@ -110,7 +110,7 @@
       if(!e.isTrusted)return;
       if(e.target.closest('[data-login]'))window.secretumPrivate();
       if(e.target.closest('a[href^="tel:"]'))fire('phone_click');
-      const doc=e.target.closest('.doclinks a');
+      const doc=e.target.closest('.doclinks a, .open-tables a, #prepBody a[href*=".pdf"]');
       if(doc)fire(doc.hasAttribute('download')?'pdf_download':'table_open');
     },true);
     root.addEventListener('playing',e=>{

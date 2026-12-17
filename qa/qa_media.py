@@ -20,6 +20,7 @@ def check(p):
  p.set_default_timeout(10000)
  p.goto(url,wait_until='load',timeout=30000)
  p.evaluate('document.fonts.ready')
+ if p.locator('[data-no]').is_visible():p.locator('[data-no]').click()
  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
  assert p.locator('#works-menu button').all_text_contents()==['Видео с объектов','Двери','Двери и панели']
  assert p.evaluate('working')=='video'
@@ -92,7 +93,8 @@ def check(p):
   p.locator('[data-device-close]').click()
  p.locator('#works-view [data-addphoto]').click()
  assert 'Фото '+ids[0] in p.locator('#selected-refs').inner_text()
- assert p.locator('#finish-menu button').first.get_attribute('id')=='try-egger'
+ assert p.locator('#egger-studio #try-egger').count()==1
+ assert not p.locator('#finishes #try-egger').count()
  finishes=p.locator('#finish-menu [data-group=finish]')
  assert finishes.count()==6
  assert not p.locator('#finish-menu [data-value=ldsp]').count()
@@ -121,13 +123,17 @@ def check(p):
  for selector in ['#quarter','#shut','#open']:
   m.locator(selector).click()
   assert m.locator(selector).get_attribute('aria-pressed')=='true'
- for i in range(7):
-  p.locator('.docs button').nth(i).click()
+ resources=['measure','spec','install','models','terms']
+ assert p.locator('.docs button').evaluate_all('xs=>xs.map(el=>el.dataset.dest)')==resources
+ for dest in resources:
+  p.locator(f'.docs button[data-dest="{dest}"]').click()
+  p.locator('#partner-form').wait_for()
+  assert p.locator('#partner-form').get_attribute('data-dest')==dest
   assert p.locator('#partner-form').get_attribute('data-interest')
   p.locator('#modal [data-close]').click()
  assert all(urlparse(a).netloc==urlparse(url).netloc for a in actions),actions
  assert not errs,errs
- print('PASS',len(movies),'films,',len(works),'works, photos, photo links, 6 finishes, project selections, transom, 5 layers, quarter, 7 resource links, no external requests or JS errors', flush=True)
+ print('PASS',len(movies),'films,',len(works),'works, photos, photo links, 6 finishes, project selections, transom, 5 layers, quarter,',len(resources),'resource links, no external requests or JS errors', flush=True)
 with sync_playwright() as pw:
  b=pw.chromium.launch(**config)
  p=b.new_page(viewport={'width':width,'height':844 if mobile else 900},locale='ru-RU',is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')

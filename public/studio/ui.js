@@ -275,12 +275,20 @@ function setCamera(name){
 function expand(v){
  dlg.classList.toggle('sexpand',v);$('sfull').setAttribute('aria-pressed',v);$('sfull').innerHTML=I(v?'mini':'full');$('sfull').title=v?'Показать настройки':'Развернуть сцену';$('sfull').setAttribute('aria-label',$('sfull').title);
 }
-function exit(transfer=false){
+function exit(transfer=false,navigating=false){
  if(!dlg.open)return;
  ++counter;controller?.abort();loading=false;failed=false;
  dlg.close();expand(false);$('ssmall').hidden=true;viewer?.pause();
- if(direct){const q=new URLSearchParams(location.search);q.delete('try');history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+'#finishes');direct=false;if(!transfer)window.eggLocate()}
- else savedFocus?.focus({preventScroll:true});
+ if(!navigating){
+  if((direct||!transfer)&&!document.documentElement.hasAttribute('data-phone-preview')){
+   const url=new URL(location.href);
+   if(url.searchParams.get('try')==='egger')url.searchParams.delete('try');
+   url.hash='egger-studio';
+   if(url.href!==location.href)history.replaceState(history.state,'',url);
+  }
+  if(!transfer)window.eggLocate(savedFocus);
+ }
+ direct=false;
 }
 function start(auto=false){
  if(dlg.open)return;
@@ -323,5 +331,5 @@ dlg.addEventListener('click',e=>{
 });
 sizes=window.eggBytes||{};
 if(location.hash==='#egger'||(new URLSearchParams(location.search).get('try')==='egger'&&!location.hash))start(true);
-window.addEventListener('hashchange',()=>{if(location.hash==='#egger')start(true);else if(dlg.open)exit()});
+window.addEventListener('hashchange',()=>{if(location.hash==='#egger')start(true);else if(dlg.open)exit(false,true)});
 })();

@@ -2,7 +2,8 @@
 (() => {
 'use strict';
 const endpoint = '/api/leads/index.php';
-const url = new URL(endpoint, location.origin);
+// The same-origin 390 px preview uses about:srcdoc, whose location.origin is "null".
+const url = new URL(endpoint, window.origin);
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
 const offline = 'Онлайн-приём пока закрыт. Чтобы обсудить запрос, позвоните в Secretum.';
 const config = fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'})
@@ -94,7 +95,7 @@ function mount(form,kind,options={}) {
     if(bad){bad.focus();bad.scrollIntoView({block:'center'});}return !bad&&readProof();
   }
   function docLink(parent,path,text){
-    const href=new URL(path,location.origin);if(href.origin!==location.origin)return;
+    const href=new URL(path,url.origin);if(href.origin!==url.origin)return;
     const a=node('a',text);a.href=href;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);
   }
   function refresh(){aid.hidden=!cfg.assist||!phone(tel.value)||pending;retryCancel.hidden=!pendingCancel;}

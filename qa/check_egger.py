@@ -24,7 +24,7 @@ CLOSE='#sclose'
 ADD='#sadd'
 def write(name,obj):
     if obj.get('ok') is False:fail.append(name)
-    (OUT/f'{name}.json').write_text(json.dumps(obj,ensure_ascii=False,indent=2))
+    (OUT/f'{name}.json').write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf-8')
 def code(c):
     return '[data-code="'+c+'"]'
 def data(name,value):
@@ -51,8 +51,10 @@ async def openpro(page,source=BASE):
     res=await page.goto(source,wait_until='domcontentloaded',timeout=30000)
     assert res.ok
     await page.locator(OPEN).wait_for(timeout=6000)
+    if not await page.locator('#studio[open]').count() and await page.locator('[data-no]').is_visible():
+        await page.locator('[data-no]').click()
 async def entry(page):
-    await openpro(page,BASE+'#finishes')
+    await openpro(page,BASE+'#egger-studio')
     await page.locator(OPEN).scroll_into_view_if_needed()
 async def prepare(browser,width,err):
     touch=width<768
@@ -219,7 +221,8 @@ async def flow(browser,width):
         await page.locator('#finishes').scroll_into_view_if_needed()
         groups=await page.locator('[data-group=finish]').evaluate_all('xs=>xs.map(el=>el.dataset.value)')
         assert len(groups)==6 and "ldsp" not in groups
-        assert await page.locator("#finish-menu button:first-child").get_attribute("id")=="try-egger"
+        assert await page.locator('#egger-studio #try-egger').count()==1
+        assert await page.locator('#finishes #try-egger').count()==0
         assert await page.locator("#inside-menu button:first-child").get_attribute("data-value")=="model"
         out['samples']={}
         for g in groups:
@@ -549,7 +552,7 @@ async def controls(browser):
         await page.locator('#studio').wait_for(state='hidden')
         await page.wait_for_timeout(150)
         out['location']=page.url
-        assert page.url.endswith('#finishes')
+        assert page.url.endswith('#egger-studio')
         out['ok']=len(err)==0
     except Exception:
         out['exception']=traceback.format_exc()

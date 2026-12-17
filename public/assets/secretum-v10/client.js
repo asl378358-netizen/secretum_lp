@@ -256,6 +256,15 @@ window.addEventListener('hashchange', () => {
   if (location.hash !== '#interiors') stopWorkVideo();
   routePhoto();
 });
+document.querySelectorAll('#interiors .work-notes a').forEach(a=>a.addEventListener('click',event=>{
+  if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  const url=new URL(location.href);
+  url.searchParams.set('photo',new URL(a.href).searchParams.get('photo'));
+  url.hash='interiors';
+  history.pushState(null,'',url);
+  routePhoto();
+}));
 function routePhoto() {
   const url = new URL(location.href);
   const raw = url.searchParams.get('photo') || '';

@@ -21,6 +21,8 @@ def get(url, **headers):
 
 
 def main():
+    from verify_seo import local as check_seo
+    check_seo()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", help="Also verify each published file at this base URL")
     base = (parser.parse_args().url or "").rstrip("/")

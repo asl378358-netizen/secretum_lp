@@ -103,8 +103,11 @@ function renderWorks(){
  const title=video?S.films[id].title:workTitles[id];
  const details=video?[]:[[S.photos[id].img,'Общий вид'],...S.details[id].map(o=>[o.img,o.label])];
  const still=video?poster(id,true):photo(details[detailIndex][0],detailIndex?details[detailIndex][1]:title);
- const more=video?(i<2?`<p>${i?'Визуализация по фотографиям с объекта. Посмотрите, как будет выглядеть стена после отделки.':'Вокруг коробов ещё виден монтажный шов. На следующем видео показана эта же квартира с визуализацией отделки.'}</p><button class="line" data-compare>${i?'Сразу после монтажа':'Посмотреть после отделки'}</button>`:''):`${details.length>1?choices('detail',details,detailIndex):''}<button class="btn prime go" data-pick="${id}">Добавить в расчёт</button>`;
- by('workBody').innerHTML=`<div class="workplayer" data-slide="works"><div class="media" id="workMedia">${still}</div><div class="gallerybar"><span>${video?'Видео · '+clock(S.films[id].sec):'Фото '+id}</span>${pager('works',i,arr.length)}</div></div><div class="info"><h3 aria-live="polite">${esc(title)}</h3>${more}</div>`;
+ const more=video?(i<2?`<p>${i?'Визуализация по фотографиям с объекта. Посмотрите, как будет выглядеть стена после отделки.':'Квартира в Москве. Сразу после монтажа вокруг коробов виден монтажный шов.'}</p><button class="line" data-compare>${i?'Сразу после монтажа':'Визуализация отделки той же квартиры'}</button>`:''):`${details.length>1?choices('detail',details,detailIndex):''}<button class="btn prime go" data-pick="${id}">Добавить в расчёт</button>`;
+ by('works-sizes').hidden=false;
+ const initial=by('workBody').querySelector('[data-initial]');
+ if(initial?.dataset.initial===id)initial.removeAttribute('data-initial');
+ else by('workBody').innerHTML=`<div class="workplayer" data-slide="works"><div class="media" id="workMedia">${still}</div><div class="gallerybar"><span>${video?'Видео · '+clock(S.films[id].sec):'Фото '+id}</span>${pager('works',i,arr.length)}</div></div><div class="info"><h3 aria-live="polite">${esc(title)}</h3>${more}</div>`;
 }
 renderWorks();
 function shift(group,d){

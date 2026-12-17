@@ -173,7 +173,7 @@ function sizes(open=false){
  ${trim?'':`<div class="choices direction"><button data-rev="0" aria-pressed="${!rev}">По полотну</button><button data-rev="1" aria-pressed="${rev}">По проёму</button></div>`}
  <h4>${title}</h4><div class="twocol"><label>${trim?'Толщина стены':'Ширина'}<select id="sizeW">${opts(widths,trim?wall:baseW)}</select></label><label>${trim?'Высота полотна':'Высота'}<select id="sizeH">${opts(heights,baseH)}</select></label></div>
  <output aria-live="polite" id="sizeResult">${result}</output><p>${note}</p>
- <div class="doclinks"><a class="line" href="${doc}#page=${page}" target="_blank" rel="noopener">Открыть таблицы PDF ↗</a><a class="line" href="${doc}" download>Скачать PDF ↓</a></div>
+ <div class="doclinks"><a class="line" href="${doc}#page=${page}" target="_blank" rel="noopener">Открыть таблицы PDF ↗</a><a class="line" href="${doc}" download>Скачать PDF ↓</a></div><a href="#request" class="line go" data-size-request>Запросить расчёт по объекту</a>
  </div><div class="diagrams">${diagrams.map(([key,label])=>`<figure>${photo(key,label)}<figcaption>${label}</figcaption></figure>`).join('')}</div>`;
  if(open)showDialog('Сверить размер проёма',body,'sizebox');
  else {const active=document.activeElement,focusId=active.id,dir=active.dataset.rev,top=modal.scrollTop;by('dialog-body').innerHTML=body;
@@ -229,6 +229,7 @@ try{const id=sessionStorage.getItem('build-photo');if([...S.single,...S.panels].
 const goTo=id=>{if(location.hash==='#'+id)by(id).scrollIntoView();else location.hash=id};
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if('sizeRequest'in d)closeDialog();
  if(b.matches('a.go[href="#request"]')&&innerWidth<760){e.preventDefault();goTo('quoteForm')}
  if(b.closest('#mobile-nav')||b.matches('header a'))menu(false);
  if(d.image)showPhoto(d.image,d.caption||'Secretum');

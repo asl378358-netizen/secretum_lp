@@ -3,7 +3,7 @@
   const sources=['chatgpt.com','perplexity.ai','google.com','google.ru','ya.ru','yandex.ru','alice.yandex.ru','bing.com'];
   const roots=['https://secretum.top','https://pro.secretum.top','https://build.secretum.top'];
   const host=location.hostname, build=host==='build.secretum.top', pro=host==='pro.secretum.top';
-  const fragment=/^#(?:foto-\d{2}|photo-\d{2}|home|interiors|whole-wall|questions|construction|team|preparation|inside|opening|works|production|partner|request|cooperation|finishes|sizes|contacts|egger|egger-studio)$/;
+  const fragment=/^#(?:foto-\d{2}|photo-\d{2}|quoteForm|home|interiors|whole-wall|questions|construction|team|preparation|inside|opening|works|production|partner|request|cooperation|finishes|sizes|contacts|egger|egger-studio)$/;
   const valid=(k,v)=>/^utm_(source|medium|campaign|content|term)$/.test(k)
     && /^[\p{L}\d._~-]{1,72}$/u.test(v) && !/(?:\d[._~-]*){7}|www\.|https?|(?:^|[-_.])(token|pin|code|login|invite|password|reset|auth)(?:$|[-_.])/i.test(v);
   let blocked=false;

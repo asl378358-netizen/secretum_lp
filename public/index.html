@@ -172,17 +172,109 @@ dialog::backdrop{background:color-mix(in srgb,var(--fg) 85%,transparent)}.dialog
 }
 @media(max-width:359px){.hero h1{font-size:36px}.brand img{width:94px}.header-phone{font-size:12px}.topnav-inner{gap:4px}.heroFrame{height:295px}.mainFrame{height:310px}.samples{grid-template-columns:repeat(3,minmax(0,1fr))}.samples button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
-</style><link rel="stylesheet" href="./secretum-v11/update.css"><script defer data-secretum-catalog src="/assets/secretum-v10/catalog.js"></script><script defer src="/assets/secretum-v10/integration.js?v=leads1"></script><script defer src="/assets/secretum-v10/client.js?v=leads1"></script><script defer src="/assets/secretum-v10/shell.js?v=leads1"></script><script defer src="./secretum-v11/update.js"></script><link rel="stylesheet" href="/lead-forms.css"><meta name="referrer" content="strict-origin"><script src="/metrics/secretum-webvisor.js"></script><script src="/metrics/secretum-events.js"></script><script src="/metrics/site.js"></script><script src="/lead-forms.js"></script></head><body><a class="skip" href="#content">К содержанию</a><header class="topnav"><div class="container topnav-inner"><a class="brand" href="#home" aria-label="Secretum — начало страницы"><img src="assets/logo/wordmark-dark.svg" alt="Secretum" width="174" height="32"></a><nav id="navigation" aria-label="Главная навигация"><a href="#interiors">Наши работы</a><a href="#opening">Открывание</a><a href="#finishes">Отделки</a><a href="#team">Производство</a><a href="#request">Расчёт</a></nav><a class="header-phone" href="tel:+79581114585">+7 958 111-45-85</a><button class="menu-button" id="menu-button" aria-expanded="false" aria-controls="navigation" aria-label="Открыть меню"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/></svg></button></div></header><main id="content">
-<section data-screen="1" data-od-id="screen-1" id="home" class="hero wrap"><div class="heroCopy"><p class="eyebrow">Собственное производство</p><h1>Скрытые двери и стеновые панели</h1><p class="lead">Закажите двери отдельно или вместе со стеновыми панелями. Изготовим в своём цехе и установим у вас.</p><a class="cta" href="#request">Получить расчёт <span aria-hidden="true">↗︎</span></a></div><div id="heroGallery"></div></section>
+</style><link rel="stylesheet" href="./secretum-v11/update.css"><script defer data-secretum-catalog src="/assets/secretum-v10/catalog.js"></script><script defer src="/assets/secretum-v10/integration.js?v=leads1"></script><script defer src="/assets/secretum-v10/client.js?v=leads1"></script><script defer src="/assets/secretum-v10/shell.js?v=leads1"></script><script defer src="./secretum-v11/update.js"></script><link rel="stylesheet" href="/lead-forms.css"><meta name="referrer" content="strict-origin"><script src="/metrics/secretum-webvisor.js"></script><script src="/metrics/secretum-events.js"></script><script src="/metrics/site.js"></script><script src="/lead-forms.js"></script><script>
+/* First script. Never recover a private entry by rewriting the address. */
+(() => {
+  const sources=['chatgpt.com','perplexity.ai','google.com','google.ru','ya.ru','yandex.ru','alice.yandex.ru','bing.com'];
+  const roots=['https://secretum.top','https://pro.secretum.top','https://build.secretum.top'];
+  const host=location.hostname, build=host==='build.secretum.top', pro=host==='pro.secretum.top';
+  const fragment=/^#(?:foto-\d{2}|photo-\d{2}|home|interiors|whole-wall|questions|construction|team|preparation|inside|opening|works|production|partner|request|cooperation|finishes|sizes|contacts|egger|egger-studio)$/;
+  const valid=(k,v)=>/^utm_(source|medium|campaign|content|term)$/.test(k)
+    && /^[\p{L}\d._~-]{1,72}$/u.test(v) && !/(?:\d[._~-]*){7}|www\.|https?|(?:^|[-_.])(token|pin|code|login|invite|password|reset|auth)(?:$|[-_.])/i.test(v);
+  let blocked=false;
+  const campaign={};
+  function block(){
+    blocked=true;
+    for(const k of Object.keys(campaign))delete campaign[k];
+    if(build)try{sessionStorage.removeItem('secretum-build-entry')}catch{}
+  }
+  function parse(u,initial=false){
+    if(u.origin!==location.origin||!['/','/index.html'].includes(u.pathname)||u.username||u.password||u.hash&&!fragment.test(u.hash))return false;
+    const seen=new Set(),tags={};
+    for(const [k,value] of u.searchParams){
+      if(seen.has(k))return false;
+      seen.add(k);
+      const v=value.trim().replace(/ +/g,'-');
+      if(valid(k,v)){tags[k]=v;continue}
+      if(k==='photo'&&/^[0-9]{2}$/.test(value)||pro&&k==='try'&&value==='egger'||k==='_ym_debug'&&value==='1')continue;
+      if(initial&&(k==='yclid'&&/^\d{11,32}$/.test(value)||k==='gclid'&&/^[a-zA-Z0-9_-]{6,120}$/.test(value)&&/[a-zA-Z]/.test(value)))continue;
+      return false;
+    }
+    return tags;
+  }
+  function init(){
+    const u=new URL(location.href),tags=parse(u,true);
+    if(!tags){block();return}
+    const q=u.searchParams;
+    q.delete('gclid');q.delete('yclid');
+    for(const [k,v] of Object.entries(tags))q.set(k,v);
+    if(u.href!==location.href)try{history.replaceState(history.state,'',u.href)}catch{block();return}
+    Object.assign(campaign,tags);
+    if(!campaign.utm_source&&document.referrer){
+      try{
+        const r=new URL(document.referrer);
+        const source=sources.find(h=>r.hostname===h||r.hostname.endsWith('.'+h));
+        if(source&&['http:','https:'].includes(r.protocol)&&!r.username&&!r.password)campaign.utm_source=source;
+      }catch{}
+    }
+    if(build){
+      let saved=null;
+      try{saved=JSON.parse(sessionStorage.getItem('secretum-build-entry'))}catch{}
+      if(!Object.keys(campaign).length&&saved?.campaign&&Object.entries(saved.campaign).every(([k,v])=>typeof v==='string'&&valid(k,v)))
+        Object.assign(campaign,saved.campaign);
+    }
+  }
+  init();
+  if(build){
+    const entry=fragment.test(location.hash)?location.hash:'';
+    window.SecretumBuild={campaign,entry:blocked?'':entry};
+    if(!blocked)try{sessionStorage.setItem('secretum-build-entry',JSON.stringify({campaign,entry}))}catch{}
+  }
+  function allowed(){
+    return !blocked&&roots.includes(location.origin)&&!!parse(new URL(location.href));
+  }
+  const clean=new Map();
+  function links(on){
+    for(const [a,href] of clean)a.setAttribute('href',href);
+    clean.clear();
+    if(!on||!allowed()||!Object.keys(campaign).length)return;
+    for(const a of document.querySelectorAll('a[href^="https://"]')){
+      const u=new URL(a.href);
+      if(!roots.includes(u.origin)||u.origin===location.origin||u.pathname!=='/'||u.search||u.username||u.password||u.hash&&!fragment.test(u.hash))continue;
+      clean.set(a,a.getAttribute('href'));
+      for(const [k,v] of Object.entries(campaign))u.searchParams.set(k,v);
+      a.href=u.href;
+    }
+  }
+  window.SecretumEntry=Object.freeze({campaign,block,links,allowed,
+    measured:()=>{const u=new URL(location.href);u.searchParams.delete('try');return u.href}
+  });
+  function check(){
+    if(!parse(new URL(location.href))){block();window.secretumPrivate?.()}
+  }
+  for(const name of ['popstate','hashchange','pageshow'])addEventListener(name,check,true);
+  for(const name of ['pushState','replaceState']){
+    const original=history[name];
+    history[name]=function(...args){
+      if(args[2]!=null&&!parse(new URL(args[2],location.href))){block();window.secretumPrivate?.()}
+      const result=original.apply(this,args);check();return result;
+    };
+  }
+})();
+
+</script><style>.factory-address{font-size:16px;line-height:1.45;margin:0 0 18px}.related-route{display:inline-block;font-size:16px;line-height:1.45;margin:20px 0 0;text-decoration:underline;text-underline-offset:4px;color:inherit;max-width:100%}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Brand","@id":"https://secretum.top/#brand","name":"Secretum"},{"@type":"Organization","@id":"https://secretum.top/#organization","name":"ООО «АЛЬФА-КОНЦЕПТ»","brand":{"@id":"https://secretum.top/#brand"},"url":"https://secretum.top/","telephone":"+79581114585"},{"@type":"WebSite","@id":"https://secretum.top/#website","url":"https://secretum.top/","name":"Secretum","inLanguage":"ru-RU","publisher":{"@id":"https://secretum.top/#organization"}},{"@type":"WebPage","@id":"https://secretum.top/#webpage","url":"https://secretum.top/","name":"Secretum — скрытые двери и стеновые панели","inLanguage":"ru-RU","isPartOf":{"@id":"https://secretum.top/#website"},"about":{"@id":"https://secretum.top/#brand"}}]}</script>
+</head><body><a class="skip" href="#content">К содержанию</a><header class="topnav"><div class="container topnav-inner"><a class="brand" href="#home" aria-label="Secretum — начало страницы"><img src="assets/logo/wordmark-dark.svg" alt="Secretum" width="174" height="32"></a><nav id="navigation" aria-label="Главная навигация"><a href="#interiors">Наши работы</a><a href="#opening">Открывание</a><a href="#finishes">Отделки</a><a href="#team">Производство</a><a href="#request">Расчёт</a></nav><a class="header-phone" href="tel:+79581114585">+7 958 111-45-85</a><button class="menu-button" id="menu-button" aria-expanded="false" aria-controls="navigation" aria-label="Открыть меню"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/></svg></button></div></header><main id="content">
+<section data-screen="1" data-od-id="screen-1" id="home" class="hero wrap"><div class="heroCopy"><p class="eyebrow">Собственное производство</p><h1>Скрытые двери и стеновые панели</h1><p class="lead">Закажите двери отдельно или вместе со стеновыми панелями. Изготовим в своём цехе и установим у вас.</p><a class="cta" href="#request">Получить расчёт <span aria-hidden="true">↗︎</span></a></div><div id="heroGallery"><div class="heroFrame" data-first="01" style="touch-action: pan-y pinch-zoom;"><img alt="Ореховые панели и дверь с чёрным фиксатором" decoding="async" loading="eager" fetchpriority="high" src="/assets/secretum-v10/photos/p01-fbb6b86283.webp" width="1086" height="1448"><button class="pictureOpen" type="button" aria-label="Открыть Фото 01 целиком"><span aria-hidden="true">⤢</span></button></div><div class="photoBar"><div class="metaActions"><button class="ref" type="button" aria-label="Открыть Фото 01">Фото 01</button><button class="textBtn" type="button">Хочу так же</button></div><div class="pager"><button type="button" aria-label="Предыдущее фото">←</button><small>1 из 10</small><button type="button" aria-label="Следующее фото">→</button></div></div></div></section>
 <section data-screen="2" data-od-id="screen-2" id="interiors" class="band"><div class="wrap"><div class="head"><h2>Наши работы</h2></div><div class="tabs" id="galleryModes" aria-label="Вид работ"></div><div id="galleryBody"></div></div></section>
 <section data-screen="3" data-od-id="screen-3" id="opening" class="ink"><div class="wrap"><div class="head"><h2>Куда откроется дверь?</h2><p>Вид из комнаты с окном. Левая дверь открывается от вас, правая — на вас.</p></div><div id="openModes" class="tabs" aria-label="Положение дверей"></div><div id="openBody"></div><div class="subhead"><h3>Открыто и закрыто</h3></div><div id="pairModes" class="tabs" aria-label="Пары фотографий"></div><div id="pairBody"></div></div></section>
 <section data-screen="4" data-od-id="screen-4" id="whole-wall" class="band"><div class="wrap"><div class="head"><h2>Двери и панели в одной отделке</h2><p>Посмотрите, где заканчивается полотно и начинается панель.</p></div><div id="wallModes" class="wallModes" aria-label="Примеры дверей и панелей"></div><div id="wallBody"></div></div></section>
-<section data-screen="5" data-od-id="screen-5" id="finishes"><div class="wrap"><div class="head"><h2>Отделка крупным планом</h2></div><div class="tabs" id="finishModes" aria-label="Материал"></div><div id="finishBody"></div></div></section>
+<section data-screen="5" data-od-id="screen-5" id="finishes"><div class="wrap"><div class="head"><h2>Отделка крупным планом</h2></div><div class="tabs" id="finishModes" aria-label="Материал"></div><div id="finishBody"></div><a class="related-route" href="https://pro.secretum.top/#egger-studio" target="_blank" rel="noopener noreferrer">Примерочная EGGER в Secretum PRO ↗</a></div></section>
 <section data-screen="6" data-od-id="screen-6" id="sizes" class="band"><div class="wrap"><div class="head"><h2>До потолка, под скос и в пенал</h2></div><div id="sizeModes" class="tabs" aria-label="Конструкция проёма"></div><div id="sizeBody"></div></div></section>
 <section data-screen="7" data-od-id="screen-7" id="construction"><div class="wrap"><div class="head"><h2>Что внутри двери?</h2><p>Полотна толщиной 40, 50 и 59 мм. Конструкцию подбираем под открывание и отделку.</p></div><div class="tabs" id="techGroups" aria-label="Раздел конструкции"></div><div class="tabs minor" id="techModes" aria-label="Узел"></div><div id="techBody"></div><div id="metalBody"></div></div></section>
 <section data-screen="8" data-od-id="screen-8" id="team" class="factory"><div class="wrap"><div class="head"><div><p class="eyebrow">Производство Secretum</p><h2>Вы заказываете напрямую у производителя</h2></div><div><p class="factoryLine">Одна команда от замера до приёмки.</p><p class="factoryDetail">За замер, изготовление и монтаж отвечает Secretum.</p><a class="cta" href="#request">Обсудить проект <span aria-hidden="true">↗︎</span></a></div></div><ol class="timeline" id="stages"></ol><div class="subhead"><h3>В нашем цехе</h3></div><div id="factoryPhotos" class="factoryPhotos"></div><div id="factoryFilms" class="filmrow"></div></div></section>
 <section data-screen="9" data-od-id="screen-9" id="questions" class="band"><div class="wrap questions"><h2>Перед заказом</h2><div id="faq"></div></div></section>
-<section data-screen="10" data-od-id="screen-10" id="request"><div class="wrap request"><div><p class="eyebrow">Напрямую в Secretum</p><h2>Рассчитать ваш проект</h2><p class="lead">Пришлите план, фото проёма или опишите, какие двери вам нужны.</p><a class="phone" href="tel:+79581114585">+7 958 111-45-85</a></div>
+<section data-screen="10" data-od-id="screen-10" id="request"><div class="wrap request"><div><p class="eyebrow">Напрямую в Secretum</p><h2>Рассчитать ваш проект</h2><p class="lead">Чтобы получить расчёт в Secretum, пришлите план, фото проёма или описание проекта.</p><a class="phone" href="tel:+79581114585">+7 958 111-45-85</a></div>
 <form action="/form-unavailable" id="lead" novalidate method="post" enctype="multipart/form-data"><div id="chosen" class="ym-hide-content" hidden></div><div class="fieldrow"><label>Как с вами связаться?<select name="channel" id="channel" required><option value="">Выберите способ</option><option value="phone">Телефон</option><option value="telegram">Telegram</option><option value="max">MAX</option></select></label><label><span id="nameLabel">Имя</span><input class="ym-disable-keys" id="contactName" required name="name" autocomplete="given-name" maxlength="120"></label></div>
 <label><span id="phoneLabel">Номер телефона</span><input class="ym-disable-keys" name="phone" id="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32"></label>
 <label>Комментарий <span class="muted">· по желанию</span><textarea class="ym-disable-keys" rows="2" name="comment" id="comment" maxlength="6000"></textarea></label>
@@ -190,7 +282,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--fg) 85%,transparent)}.dialog
 <div class="consent"><input class="ym-disable-keys" type="checkbox" name="consent" id="consent" required><label for="consent">Даю согласие на обработку персональных данных.</label></div>
 <noscript>Для расчёта позвоните в Secretum по телефону <a href="tel:+79581114585">+7 958 111-45-85</a>.</noscript><button type="submit" disabled class="cta">Отправить <span aria-hidden="true">↗︎</span></button><p id="integration-note" data-note class="smallText">Проверяем доступность приёма заявок…</p><p id="formStatus" data-status data-ym-private role="status" aria-live="polite"></p></form></div></section>
 </main><footer class="footer" id="contacts" data-od-id="screen-11" data-screen="11">
- <div class="container"><div class="footer-layout"><div><a class="brand" href="#home" aria-label="Secretum — начало страницы"><img src="assets/logo/wordmark-light.svg" alt="Secretum" width="174" height="32"></a><a class="footer-phone" href="tel:+79581114585">+7 958 111-45-85</a><nav class="footer-links" aria-label="Навигация и документы"><a href="#interiors">Наши работы</a><a href="#opening">Открывание</a><a href="#finishes">Отделки</a><a href="#team">Производство</a><a href="#request">Расчёт</a><a data-doc="privacy" href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">Политика обработки данных</a><a data-doc="consent" href="/legal/consent.html" target="_blank" rel="noopener noreferrer">Отдельное согласие</a><a data-doc="seller" href="/legal/seller.html" target="_blank" rel="noopener noreferrer">Реквизиты продавца</a><button type="button" data-analytics-settings>Настройки аналитики</button><span id="analytics-status" role="status"></span></nav></div><div><h2 class="map-heading">Адрес производства</h2><div class="map-preview" id="map-preview"><div class="map-pin" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg></div><button class="sc-button" id="load-map">Показать на карте</button></div><div class="map-actions"><a class="text-link" id="map-external" href="https://yandex.ru/maps/?rtext=~55.550682%2C37.060968" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах <span aria-hidden="true">↗</span></a></div><p class="map-fallback" id="map-message" role="status" hidden></p></div></div><div class="footer-base"><span>© Secretum · Скрытые двери и стеновые панели</span><span>Изготовление под проект</span></div></div>
+ <div class="container"><div class="footer-layout"><div><a class="brand" href="#home" aria-label="Secretum — начало страницы"><img src="assets/logo/wordmark-light.svg" alt="Secretum" width="174" height="32"></a><a class="footer-phone" href="tel:+79581114585">+7 958 111-45-85</a><nav class="footer-links" aria-label="Навигация и документы"><a href="#interiors">Наши работы</a><a href="#opening">Открывание</a><a href="#finishes">Отделки</a><a href="#team">Производство</a><a href="#request">Расчёт</a><a data-doc="privacy" href="/legal/privacy.html" target="_blank" rel="noopener noreferrer">Политика обработки данных</a><a data-doc="consent" href="/legal/consent.html" target="_blank" rel="noopener noreferrer">Отдельное согласие</a><a data-doc="seller" href="/legal/seller.html" target="_blank" rel="noopener noreferrer">Реквизиты продавца</a><button type="button" data-analytics-settings>Настройки аналитики</button><span id="analytics-status" role="status"></span></nav></div><div><h2 class="map-heading">Адрес производства</h2><p class="factory-address">Московская область, г. Апрелевка, ул. Самохина, д. 9, стр. 3</p><div class="map-preview" id="map-preview"><div class="map-pin" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg></div><button class="sc-button" id="load-map">Показать на карте</button></div><div class="map-actions"><a class="text-link" id="map-external" href="https://yandex.ru/maps/?rtext=~55.550682%2C37.060968" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах <span aria-hidden="true">↗</span></a></div><p class="map-fallback" id="map-message" role="status" hidden></p></div></div><div class="footer-base"><span>© Secretum · Скрытые двери и стеновые панели</span><span>Изготовление под проект</span></div></div>
 </footer><dialog id="lightbox" aria-labelledby="modalTitle"><div class="modalTop"><h3 id="modalTitle"></h3><button type="button" id="modalClose" aria-label="Закрыть">Закрыть ×</button></div><div id="modalContent"></div></dialog><aside id="analytics-choice" role="region" aria-label="Настройки аналитики" hidden>
 <p>Мы используем Яндекс Метрику и Вебвизор, чтобы видеть, как посетители пользуются сайтом. Содержимое полей и файлы скрыты. <a href="/legal/analytics.html" target="_blank" rel="noopener noreferrer">Подробнее</a></p>
 <div><button type="button" data-yes>Разрешить</button><button type="button" data-no>Отказаться</button></div></aside>

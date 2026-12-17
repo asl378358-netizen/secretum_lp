@@ -7,18 +7,7 @@
   const id=counters.get(w.location.hostname);
   if(!id)return;
   let state='idle', ownTag, stub;
-  const publicRoute=()=>{
-    const l=w.location;
-    if(l.protocol!=='https:'||l.port||!['/','/index.html'].includes(l.pathname))return false;
-    if(!/^#?[A-Za-z0-9_-]{0,60}$/.test(l.hash)||/token|password|auth|cabinet|login|magic|reset|invite/i.test(l.hash))return false;
-    // Допускаются только заранее проверенные сайтом неперсональные рекламные метки.
-    for(const [name,value] of new URLSearchParams(l.search)){
-      if(name==='photo'&&/^[0-9]{2}$/.test(value))continue;
-      if(!/^(utm_(source|medium|campaign|content|term)|yclid|ym_debug|_ym_debug)$/.test(name))return false;
-      if(!/^[\p{L}\p{N}_. ~-]{1,120}$/u.test(value)||/(?:\d[\s-]*){10,}/.test(value)&&name!=='yclid')return false;
-    }
-    return true;
-  };
+  const publicRoute=()=>w.SecretumEntry?.allowed()===true;
   function masks(root){
     root.querySelectorAll('input,textarea').forEach(n=>n.classList.add('ym-disable-keys'));
     root.querySelectorAll('[data-ym-private],input[type=file],[contenteditable=true]').forEach(n=>n.classList.add('ym-hide-content'));
@@ -55,7 +44,7 @@
       w.ym(id,'init',viewer?{defer:true,webvisor:false,clickmap:false,trackLinks:false,
         accurateTrackBounce:false,trackHash:false,childIframe:false,ecommerce:false,referrer:'',url:w.location.origin+w.location.pathname}:
         {webvisor:true,clickmap:true,trackLinks:true,accurateTrackBounce:true,
-        trackHash:false,childIframe:false,ecommerce:false,referrer:d.referrer||'',url:w.location.href});
+        trackHash:false,childIframe:false,ecommerce:false,referrer:d.referrer?new URL(d.referrer).origin+'/':'',url:w.SecretumEntry.measured()});
       w.secretumAnalyticsAllowed=!viewer;
       d.head.appendChild(ownTag);
       return viewer||w.secretumAnalyticsAllowed===true;

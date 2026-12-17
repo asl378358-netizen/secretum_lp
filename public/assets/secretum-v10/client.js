@@ -87,7 +87,17 @@ function bar(c,pg=null){return wrap('photoBar',wrap('metaActions',button(ref(c),
 function detailBox(c,d,trigger){const im=image(d.file,d.label,true);im.className='dialogImg';im.style.width='min(100%, '+d.native[0]+'px)';openBox(trigger,ref(c)+' · '+d.label,im,wrap('modalFoot actions',D.process.photos.includes(c)?null:button('Хочу так же',()=>selectPhoto(c),'cta'),share(c)));}
 function detailView(c,d){const tile=button('',event=>detailBox(c,d,event.currentTarget),'detailFrame','Увеличить: '+d.label);tile.style.width='min(100%, '+Math.min(280,Math.floor(d.native[0]*.64))+'px)';const sign=element('span','','+');sign.setAttribute('aria-hidden','true');add(tile,image(d.file,d.label),sign);return wrap('detailCard',tile,element('p','detailLabel',d.label));}
 let hi=0,mode=0,gi=0,oi=0,pi=0,pv=0,wi=0,point=0,fi=0,si=0,layout=0,sz=0,sv=0,group=0,unit=0,view=0,metal=0,chosen='';
-function renderHero(){const c=D.hero[hi],step=d=>{hi=loop(hi+d,D.hero.length);renderHero();},f=photoFrame(c,'heroFrame',true);swipe(f,step);$('heroGallery').replaceChildren(f,bar(c,pager(hi,D.hero.length,step)));}
+function renderHero(){const c=D.hero[hi],step=d=>{hi=loop(hi+d,D.hero.length);renderHero();};
+ const host=$('heroGallery'),initial=host.querySelector('[data-first]');
+ const controls=bar(c,pager(hi,D.hero.length,step));
+ if(initial&&initial.dataset.first===c){
+   delete initial.dataset.first;
+   initial.querySelector('.pictureOpen').onclick=e=>full(c,e.currentTarget);
+   swipe(initial,step);host.querySelector('.photoBar').replaceWith(controls);
+ }else{
+   const f=photoFrame(c,'heroFrame',true);swipe(f,step);host.replaceChildren(f,controls);
+ }
+}
 const galleryModes = $('galleryModes');
 const gallerySets = [D.works, D.single, D.panels];
 toggleButtons(galleryModes, ['Видео с объектов', 'Двери', 'Двери и панели'], mode, index => {

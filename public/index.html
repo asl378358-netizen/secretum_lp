@@ -11,7 +11,7 @@
   const sources=['chatgpt.com','perplexity.ai','google.com','google.ru','ya.ru','yandex.ru','alice.yandex.ru','bing.com'];
   const roots=['https://secretum.top','https://pro.secretum.top','https://build.secretum.top'];
   const host=location.hostname, build=host==='build.secretum.top', pro=host==='pro.secretum.top';
-  const fragment=/^#(?:foto-\d{2}|photo-\d{2}|home|interiors|whole-wall|questions|construction|team|preparation|inside|opening|works|production|partner|request|cooperation|finishes|sizes|contacts|egger|egger-studio)$/;
+  const fragment=/^#(?:foto-\d{2}|photo-\d{2}|main|home|interiors|whole-wall|questions|construction|team|preparation|inside|opening|works|production|partner|request|cooperation|finishes|sizes|contacts|egger|egger-studio)$/;
   const valid=(k,v)=>/^utm_(source|medium|campaign|content|term)$/.test(k)
     && /^[\p{L}\d._~-]{1,72}$/u.test(v) && !/(?:\d[._~-]*){7}|www\.|https?|(?:^|[-_.])(token|pin|code|login|invite|password|reset|auth)(?:$|[-_.])/i.test(v);
   let blocked=false;
@@ -324,7 +324,7 @@ html[data-phone-preview]{scrollbar-width:none}html[data-phone-preview]::-webkit-
     <button id="try-egger" class="btn" type="button" aria-haspopup="dialog" aria-controls="studio"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 3h7v15.5a3.5 3.5 0 1 1-7 0zM9 10l5.5-5.5 5 5L8 21 M14.5 15H22v7H5.5"/><circle cx="5.5" cy="18.5" r=".7" fill="currentColor"/></svg>Открыть примерочную</button>
   </div>
 <div class="design-answer"><div><h3>Как показать заказчику дверь и стену в одном декоре EGGER?</h3></div><div><p>Откройте примерочную и выберите один декор для полотна и стены. Например, попробуйте H1181 ST37. Сравните варианты открывания и цвет фурнитуры. Добавьте выбранный вариант к проекту и отправьте его на расчёт. Перед заказом сверим отделку по образцу и уточним конструкцию узла.</p><a class="related-route" href="#request">Отправить проект на расчёт →</a></div></div></section>
-<section class="section wash" id="finishes" aria-labelledby="finish-title"><div class="wrap"><div class="sectionhead"><h2 id="finish-title">Отделка</h2></div><div id="finish-menu" class="filter filters" aria-label="Вид отделки"></div><div id="finish-view"></div><button type="button" id="finish-clip" class="text-btn" data-film="owner" data-time="34.02">Об отделке полотна в видео · 0:34</button></div></section>
+<section class="section wash" id="finishes" aria-labelledby="finish-title"><div class="wrap"><div class="sectionhead"><h2 id="finish-title">Отделка</h2></div><div id="finish-menu" class="filter filters" aria-label="Вид отделки"></div><div id="finish-view"></div><button type="button" id="finish-clip" class="text-btn" data-film="owner" data-time="34.02">Об отделке полотна в видео · 0:34</button><div><a class="related-route" href="#egger-studio">Примерочная EGGER ↑</a></div></div></section>
 <section class="section wrap" id="preparation" aria-labelledby="prep-title">
  <div class="sectionhead"><h2 id="prep-title">Подготовка к монтажу</h2></div>
  <div class="prep-grid">
@@ -332,13 +332,13 @@ html[data-phone-preview]{scrollbar-width:none}html[data-phone-preview]::-webkit-
   <div class="process-links"><button class="text-btn" type="button" data-film="workbench-process">Сборка двери · 0:46</button><button type="button" class="text-btn" data-film="workshop-cnc">Фрезеровка паза · 0:11</button></div></div>
   <div><h3>До чистовой отделки</h3><dl class="roles"><div><dt>Дизайнер</dt><dd>Указывает на плане, куда открываются двери, где проходят стыки напольных покрытий и линия плинтуса.</dd></div><div><dt>Инженер Secretum</dt><dd>Замеряет проёмы и готовит для строителей лист с размерами.</dd></div><div><dt>Строители</dt><dd>Готовят проёмы по размерам и отмечают уровень чистого пола.</dd></div><div><dt>Монтажники Secretum</dt><dd>Устанавливают короб и полотно. Проверяют ход двери и зазоры.</dd></div></dl></div>
  </div>
-<a class="related-route" href="https://build.secretum.top/#preparation" target="_blank" rel="noopener noreferrer">Сверить размер проёма в калькуляторе Secretum BUILD ↗</a></section>
+<a class="related-route" href="https://build.secretum.top/#preparation" target="_blank" rel="noopener noreferrer">Сверить размер проёма в калькуляторе Secretum BUILD ↗</a><div><a class="related-route" href="#request">Отправить проект на расчёт ↓</a></div></section>
 <section class="section wash partner" id="partner" aria-labelledby="partner-title"><div class="wrap partner-grid">
 <div><h2 id="partner-title">Кабинет партнёра</h2>
 <p>В кабинете партнёра собраны требования к проёмам, таблицы размеров и инструкции по монтажу. Для получения материалов запросите доступ.</p>
 <div class="actions"><button type="button" class="btn primary" data-partner="access">Запросить доступ</button><button type="button" class="btn outline" data-partner="login">Войти в кабинет</button></div>
 <p id="partner-state" class="ym-hide-content" aria-live="polite" hidden></p>
-<a class="text-btn" href="#finishes">Подобрать отделку ↗</a>
+<a class="text-btn" href="#finishes">Подобрать отделку ↗</a><div><a class="related-route" href="#opening">Открывание и примыкания ↑</a></div>
 </div>
 <div class="docs" aria-label="Материалы для партнёров">
 <button type="button" data-partner="access" data-dest="measure"><span>Требования к проёмам<small>Правила замера и бланк на шесть проёмов</small></span></button>

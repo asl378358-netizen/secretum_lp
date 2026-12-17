@@ -1,3 +1,5 @@
+from verify_seo import local as check_seo
+check_seo()
 from pathlib import Path
 import hashlib,json,re,sys
 root=Path('public')

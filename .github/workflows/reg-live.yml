@@ -1,0 +1,21 @@
+name: REG.RU live SEO
+# REG.RU waits for the separate reg-ru.yml run to finish before publishing.
+on:
+  push:
+    branches: [reg-retail, reg-pro, reg-build]
+permissions:
+  contents: read
+concurrency:
+  group: reg-live-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Check out the published revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check source and wait for the public website
+        run: python3 -B verify_seo.py --live --wait 840

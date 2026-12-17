@@ -21,7 +21,7 @@ const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const waitingImages=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
  for(const e of entries)if(e.isIntersecting){const im=e.target;im.src=im.dataset.src;delete im.dataset.src;waitingImages.unobserve(im);}
 },{rootMargin:'180px 0px'}):null;
-function image(file,alt,priority=false,nearOnly=false){const n=element('img');n.alt=alt;n.decoding='async';n.loading=priority?'eager':'lazy';if(priority)n.fetchPriority='high';if(priority&&file.endsWith('p01-fbb6b86283.webp')){n.sizes='(max-width: 500px) 270px, 1086px';n.srcset='/assets/secretum-v10/photos/p01-fbb6b86283-sm-a6125f1dda.webp 642w, /assets/secretum-v10/photos/p01-fbb6b86283.webp 1086w'}if(nearOnly&&waitingImages){n.dataset.src=assetPath(file);waitingImages.observe(n);}else n.src=assetPath(file);return n;}
+function image(file,alt,priority=false,nearOnly=false,hero=false){const n=element('img');n.alt=alt;n.decoding='async';n.loading=priority?'eager':'lazy';if(priority)n.fetchPriority='high';if(hero&&file.endsWith('p01-fbb6b86283.webp')){n.sizes='(max-width: 500px) 270px, 1086px';n.srcset='/assets/secretum-v10/photos/p01-fbb6b86283-sm-a6125f1dda.webp 642w, /assets/secretum-v10/photos/p01-fbb6b86283.webp 1086w'}if(nearOnly&&waitingImages){n.dataset.src=assetPath(file);waitingImages.observe(n);}else n.src=assetPath(file);return n;}
 function button(label,act,cls='',aria=''){const b=element('button',cls,label);b.type='button';if(aria)b.setAttribute('aria-label',aria);b.addEventListener('click',act);return b;}
 function toggleButtons(box,items,active,change){
  box.setAttribute('role','group');box.replaceChildren(...items.map((item,i)=>{const b=button(item,()=>change(i));b.setAttribute('aria-pressed',String(i===active));return b;}));
@@ -44,7 +44,7 @@ function pager(i, total, move, item = 'фото') {
   return wrap('pager', prev, element('small', '', (i + 1) + ' из ' + total), next);
 }
 const loop=(i,n)=>(i+n)%n;
-function photoFrame(c,cls='mainFrame',priority=false,nearOnly=false){const photo=D.photos[c],im=image(photo.file,photo.alt,priority,nearOnly);im.width=photo.width;im.height=photo.height;const see=button('',event=>full(c,event.currentTarget),'pictureOpen','Открыть '+ref(c)+' целиком');const z=element('span','','⤢');z.setAttribute('aria-hidden','true');see.append(z);return wrap(cls,im,see);}
+function photoFrame(c,cls='mainFrame',priority=false,nearOnly=false){const photo=D.photos[c],im=image(photo.file,photo.alt,priority,nearOnly,cls==='heroFrame');im.width=photo.width;im.height=photo.height;const see=button('',event=>full(c,event.currentTarget),'pictureOpen','Открыть '+ref(c)+' целиком');const z=element('span','','⤢');z.setAttribute('aria-hidden','true');see.append(z);return wrap(cls,im,see);}
 const dlg=$('lightbox');let opener=null, focusOnClose=null;
 function openBox(trigger,title,...content){if(!dlg.open)opener=trigger;$('modalTitle').textContent=title;$('modalContent').replaceChildren(...content);if(!dlg.open)dlg.showModal();$('modalClose').focus({preventScroll:true});}
 function closeBox(){if(dlg.open)dlg.close();}

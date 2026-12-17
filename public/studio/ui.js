@@ -293,7 +293,7 @@ function exit(transfer=false,navigating=false){
 function start(auto=false){
  if(dlg.open)return;
  savedFocus=document.activeElement;direct=auto;api.startedAt=performance.now();window.eggPause();
- intent={...state};mark();dlg.tabIndex=-1;dlg.showModal();dlg.focus({preventScroll:true});
+ intent={...state};mark();dlg.tabIndex=-1;dlg.showModal();document.dispatchEvent(new Event("secretum-studio-open"));dlg.focus({preventScroll:true});
  if(viewer&&!initial){viewer.resume(state,camera);$('sadd').disabled=false;dlg.dataset.ready='true';if(isDetail(camera)&&!viewer.detail())prepare()}
  else prepare(true);
 }

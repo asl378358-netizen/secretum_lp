@@ -73,6 +73,7 @@
     decorate(root);
     started=api.start({publicPage,consent:choice.allow,viewer});
     window.SecretumEntry?.links(started&&!viewer);
+    if(started&&root.querySelector('#studio[open]'))queueMicrotask(()=>root.dispatchEvent(new Event('secretum-studio-open')));
   }
   function show(){
     const b=root.getElementById('analytics-choice');if(b)b.hidden=false;
@@ -106,6 +107,9 @@
     window.addEventListener('storage',e=>{if(e.key!==pref&&e.key!==null)return;choice=read();apply();panel.hidden=!!choice;});
     window.addEventListener('pageshow',e=>{if(e.persisted){choice=read();apply();panel.hidden=!!choice;}});
     let egger=false;
+    const startStudio=()=>{if(!egger&&api?.allowed()&&root.querySelector('#studio[open]')){egger=true;fire('egger_start')}};
+    startStudio();
+    root.addEventListener('secretum-studio-open',startStudio);
     const visited=new WeakSet();
     root.addEventListener('click',e=>{
       if(!e.isTrusted)return;

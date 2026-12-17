@@ -1,0 +1,43 @@
+# Public URLs keep their query strings. Do not redirect DirectoryIndex subrequests.
+RewriteEngine On
+RewriteCond %{THE_REQUEST} "\s/+index\.html(?:[?\s])" [NC]
+RewriteRule ^index\.html$ https://pro.secretum.top/ [R=301,L]
+# Only published account-independent query formats belong in the index.
+RewriteCond %{QUERY_STRING} !^$
+RewriteCond %{QUERY_STRING} !^(?:(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|yclid|ymclid|ysclid|fbclid|from|ref|photo|try|v)=[^&;]*(?:&|$))+$ [NC]
+RewriteRule ^(?:index\.html)?$ - [E=PRIVATE_URL:1]
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow" env=PRIVATE_URL
+    <FilesMatch "^(?:healthz|model\.html)$">
+        Header always set X-Robots-Tag "noindex, nofollow"
+    </FilesMatch>
+    SetEnvIf Request_URI "^/legal/" LEGAL_PAGE
+    Header always set X-Robots-Tag "noindex, nofollow" env=LEGAL_PAGE
+</IfModule>
+<FilesMatch "(?i)(?:^\.|~$|\.(?:bak|backup|old|orig|ini|sql|sqlite3?|log|env|zip|tar|gz|conf|pem|key)$)">
+    Require all denied
+</FilesMatch>
+AddType application/xml .xml
+AddType text/plain .txt
+AddCharset UTF-8 .xml .txt
+Options -Indexes
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+    Header always set Cache-Control "no-cache"
+</IfModule>
+AddType text/javascript .js
+AddType text/css .css
+AddType image/webp .webp
+AddType application/json .json
+AddType video/mp4 .mp4
+AddType text/vtt .vtt
+AddType font/ttf .ttf
+AddType font/woff .woff
+AddType font/woff2 .woff2
+AddType image/svg+xml .svg
+<Files "healthz">
+    ForceType text/plain
+</Files>
+<IfModule mod_headers.c>
+    Header always set Cache-Control "private, no-store" env=PRIVATE_URL
+</IfModule>

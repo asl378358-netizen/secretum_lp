@@ -16,6 +16,8 @@ def check(ok, reason):
 
 
 def verify(refresh):
+    from verify_seo import local as check_seo
+    check_seo()
     html = (SITE/'index.html').read_text(encoding='utf-8')
     ui = (STUDIO/'ui.js').read_text(encoding='utf-8')
     check(VERSION in html and VERSION in ui, 'catalog version')
@@ -61,7 +63,7 @@ def verify(refresh):
         check(embedded==sizes, 'progress weights drift')
     # Only deployment sources, tests, and versioned tooling go into this manifest.
     files = [ROOT / f for f in ('.dockerignore','.gitattributes','.gitignore','Caddyfile',
-              'Dockerfile','README.md','railway.toml','verify_release.py')]
+              'Dockerfile','README.md','railway.toml','verify_release.py','verify_seo.py')]
     for directory in ('public','qa','licenses','tools'):
         for p in (ROOT/directory).rglob('*'):
             check(not p.is_symlink(),p)

@@ -122,18 +122,21 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopW
 
 function workCard(work, move) {
   const base = '/secretum-v11/works/' + work.id;
-  const screen = element('div', 'work-screen');
+  const initial = $('galleryBody').querySelector('[data-initial]');
+  const ready = initial?.dataset.initial === work.id ? initial : null;
+  ready?.removeAttribute('data-initial');
+  const screen = ready?.querySelector('.work-screen') || element('div','work-screen');
   screen.style.setProperty('--work-ratio', work.width + ' / ' + work.height);
   const title = [work.title, work.stage].filter(Boolean).join(' · ');
   const label = 'Смотреть видео «' + title + '»';
-  const cover = button('', start, 'work-cover', label);
-  const poster = image(base + '.webp', '');
+  const cover = ready?.querySelector('.work-cover') || button('', start, 'work-cover', label);
+  if(ready)cover.addEventListener('click',start);
+  const poster = ready?.querySelector('img') || image(base+'.webp', title);
   poster.width = work.width;
   poster.height = work.height;
-  const icon = element('span', 'work-play');
+  const icon = ready?.querySelector('.work-play') || element('span', 'work-play');
   icon.setAttribute('aria-hidden', 'true');
-  add(cover, poster, icon);
-  screen.append(cover);
+  if(!ready){add(cover, poster, icon);screen.append(cover);}
 
   function start() {
     stopWorkVideo();
@@ -163,12 +166,13 @@ function workCard(work, move) {
     player.play().catch(showRetry);
     player.focus({ preventScroll: true });
   }
-  const stage = wrap('work-stage', screen);
+  const stage = ready?.querySelector('.work-stage') || wrap('work-stage', screen);
   swipe(stage, move);
   const caption = element('div', 'work-title', work.title);
   if (work.stage) caption.append(element('small', '', work.stage));
   const controls = pager(gi, D.works.length, move, 'видео');
-  const card = add(element('figure', 'work-card'), stage, add(element('figcaption', 'photoBar'), caption, controls));
+  const card = ready || add(element('figure', 'work-card'), stage, add(element('figcaption', 'photoBar'), caption, controls));
+  if(ready)ready.querySelector('.pager').replaceWith(controls);
   card.setAttribute('aria-label', 'Видео с объектов');
   card.addEventListener('keydown', event => {
     if (event.target.matches('video') || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -192,7 +196,8 @@ function renderGallery(){
    renderGallery();
  };
  if (set === D.works) {
-   $('galleryBody').replaceChildren(workCard(set[gi], step));
+   const card=workCard(set[gi],step);
+   if(!card.isConnected)$('galleryBody').replaceChildren(card);
    return;
  }
  const c = set[gi], f = photoFrame(c);
@@ -246,7 +251,7 @@ function renderFactory(){
  D.process.stages.forEach(s=>add($('stages'),add(element('li'),image(s.icon,''),element('span','',s.label))));
  D.process.photos.forEach(c=>{const fig=element('figure');add(fig,image(D.photos[c].file,D.photos[c].alt),wrap('photoBar',element('figcaption','',c===D.process.photos[0]?'Подготовка комплекта':'Полотна на верстаках'),button(ref(c),event=>full(c,event.currentTarget),'ref')));$('factoryPhotos').append(fig);});D.process.videos.forEach(id=>$('factoryFilms').append(movie(id)));
 }
-function renderFaq(){D.faq.forEach(([q,a],i)=>{const d=element('details');const s=element('summary','',q);add(d,s,element('p','',a));$('faq').append(d);});}
+function renderFaq(){D.faq.slice(4).forEach(([q,a],i)=>{const d=element('details');const s=element('summary','',q);add(d,s,element('p','',a));$('faq').append(d);});}
 window.addEventListener('hashchange', () => {
   if (location.hash !== '#interiors') stopWorkVideo();
   routePhoto();

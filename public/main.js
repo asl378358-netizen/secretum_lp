@@ -62,8 +62,15 @@ const prep=[
  ['До отделки','Отметьте уровень чистого пола','Учтите толщину напольного покрытия. Мы поставим короб, примерим полотно и проверим зазоры. Перед покраской снимем полотно.','s11','Монтажные зазоры для полотна 700 × 2000 мм'],
  ['После отделки','Проверьте ход двери','Когда стены высохнут, вернём полотно на петли. Вместе проверим зазоры, ход двери и работу замка.','moscow-finish','Квартира в Москве. Визуализация отделки']];
 initTabs('prep',prep.map((v,i)=>[i,v[0]]),1);
+const s1View=Array.from(by('prepBody').children);
 function renderPrep(i){
- activate('prep',i);const [,title,txt,key,caption]=prep[i];
+ activate('prep',i);
+ if(i===1){
+  if(!s1View[0].isConnected)by('prepBody').replaceChildren(...s1View);
+  by('prepBody').querySelector('[data-sizes]').hidden=false;
+  return;
+ }
+const [,title,txt,key,caption]=prep[i];
  by('prepBody').innerHTML=`<div class="media sheet">${i===2?poster(key):photo(key,caption)}</div><div class="info"><h3>${title}</h3><p>${txt}</p>${i===2?'<p class="muted">Квартира в Москве. Визуализация отделки.</p>':`<div class="example"><small>Полотно 700 × 2000 мм</small><strong>Проём 803 × 2060 мм</strong><small>Скрытая дверь с верхней перекладиной. Высота от чистого пола.</small></div>`}<button class="btn" data-sizes>Сверить размер проёма</button></div>`;
 }
 renderPrep(1);
@@ -181,7 +188,7 @@ const resources=[
  ['install','Инструкции по монтажу','Алюминиевый и деревянный короба, дверь вдоль стены и дверь в пенал'],
  ['models','3D-модели изделий','Файлы для скачивания скоро появятся. Посмотреть модель двери'],
  ['terms','Условия сотрудничества','Обсудить сотрудничество с Secretum']];
-by('resources').innerHTML=resources.map(([key,label,sub])=>`<button data-resource="${key}"><span>${label}<small>${sub}</small></span></button>`).join('');
+
 function requestWindow(kind,subject,dest){
  closeDialog();const f=by('accessForm');f.dataset.interest=subject;f.dataset.dest=dest;
  by('accessReason').textContent=dest==='index'?'Один запрос на все материалы. Если вы уже получили доступ, используйте вход в кабинет.':subject+'. Один запрос на все материалы.';

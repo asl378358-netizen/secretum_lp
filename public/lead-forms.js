@@ -31,8 +31,8 @@ window.secretumClaim=async id=>{
   if(!r.ok)throw Error('claim');
   return r.json();
 };
-const campaign=window.SecretumBuild.campaign;
-const entry=window.SecretumBuild.entry;
+const campaign=window.SecretumBuild?.campaign||{};
+const entry=window.SecretumBuild?.entry||'';
 function mount(form,kind,options={}) {
   if (form._lead) return form._lead;
   const field=k=>form.elements.namedItem(k);

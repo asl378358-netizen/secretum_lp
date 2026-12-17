@@ -25,9 +25,7 @@ function phone(raw) {
   if(/^8\d{10}$/.test(n))return '+7'+n.slice(1);
   return /^7\d{10}$/.test(n)?'+'+n:n;
 }
-const campaign={};
-for(const [k,v] of new URLSearchParams(location.search))
-  if(/^utm_(source|medium|campaign|content|term)$/.test(k)&&/^[\p{L}\d._~-]{1,72}$/u.test(v)&&!/\d{7}/.test(v))campaign[k]=v;
+const campaign=window.SecretumEntry?.campaign||{};
 function mount(form,kind,options={}) {
   if (form._lead) return form._lead;
   const field=k=>form.elements.namedItem(k);

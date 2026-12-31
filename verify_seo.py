@@ -16,6 +16,7 @@ SITE = ROOT / 'public'
 BRANCH = 'reg-build'
 DOMAIN = 'build.secretum.top'
 BASE = 'https://' + DOMAIN + '/'
+GUIDE = 'proem-s1/'
 OWNERS = {'yandex-verification': '55a4ae922aa08188',
           'google-site-verification': '0oguMaEsNsyVIbTNU8RIgkGw80Sk1nCmpY3jcMwMv0o'}
 ASSETS = ['main.js', 'style.css', 'fonts/onest.ttf', 'media/moscow-installation.webp', 'films/moscow-installation.mp4', 'docs/Secretum_Swing_v4.pdf', 'docs/Secretum_Sliding_v4.pdf', 'docs/Secretum_Extensions_v4.pdf']
@@ -85,7 +86,7 @@ def inspect_robots(data):
             key, sep, value = content.partition(':')
             require(sep, 'malformed robots.txt')
             directives.append((key.lower().strip(), value.strip()))
-    # Exact policy for the three single-page sites. Review new groups explicitly.
+    # Exact policy for the public sites. Review new groups explicitly.
     require(directives == [('user-agent', '*'), ('disallow', '/api/'), ('allow', '/'),
                            ('sitemap', BASE + 'sitemap.xml')], 'robots.txt policy or sitemap changed')
 
@@ -93,16 +94,30 @@ def inspect_robots(data):
 def inspect_map(data):
     xml = ET.fromstring(data.decode('utf-8-sig'))
     ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
-    require(xml.tag == ns + 'urlset' and len(xml) == 1, 'expected a one-page sitemap')
-    row = xml[0]
-    require(row.tag == ns + 'url' and len(row) == 1 and row[0].tag == ns + 'loc'
-            and len(row[0]) == 0 and row[0].text == BASE, 'invalid sitemap URL or extra elements')
+    expected = [BASE, BASE + GUIDE]
+    require(xml.tag == ns + 'urlset' and len(xml) == len(expected), 'unexpected sitemap size')
+    for row, url in zip(xml, expected):
+        require(row.tag == ns + 'url' and len(row) == 1 and row[0].tag == ns + 'loc'
+                and len(row[0]) == 0 and row[0].text == url, 'invalid sitemap URL or extra elements')
+
+
+def inspect_guide(data):
+    page = Head()
+    page.feed(data.decode('utf-8-sig'))
+    page.close()
+    require(page.canon == [BASE + GUIDE], 'incorrect guide canonical')
+    require(page.meta.get('og:url') == [BASE + GUIDE], 'incorrect guide og:url')
+    require(not TEST.search(str(page.meta)), 'test host in guide metadata')
+    require(data == (SITE / GUIDE / 'index.html').read_bytes(), 'guide differs from this revision')
+    return page.paths
 
 
 def local():
     if os.environ.get('GITHUB_ACTIONS') == 'true':
         require(os.environ['GITHUB_REF_NAME'] == BRANCH, 'wrong production branch')
     paths = inspect_html((SITE / 'index.html').read_bytes()) | set(ASSETS)
+    paths.update(inspect_guide((SITE / GUIDE / 'index.html').read_bytes()))
+    require(('href="/' + GUIDE + '"') in (SITE / 'index.html').read_text('utf8'), 'missing guide link')
     inspect_robots((SITE / 'robots.txt').read_bytes())
     inspect_map((SITE / 'sitemap.xml').read_bytes())
     for path in paths:
@@ -145,6 +160,8 @@ def fetch(path, private=False, head=False):
             return
         body = response.read(4000000)
         require(bool(body), 'empty document ' + path)
+        if path == GUIDE:
+            require(mime == 'text/html', 'wrong guide type')
         if path in ('', 'robots.txt', 'sitemap.xml'):
             types = {'': ('text/html',), 'robots.txt': ('text/plain',),
                      'sitemap.xml': ('application/xml', 'text/xml')}
@@ -158,6 +175,7 @@ def fetch(path, private=False, head=False):
 
 def live(paths):
     inspect_html(fetch(''))
+    inspect_guide(fetch(GUIDE))
     inspect_robots(fetch('robots.txt'))
     inspect_map(fetch('sitemap.xml'))
     for path in sorted(paths):
